@@ -6,4 +6,4 @@ import path from "node:path";
 // before any test file pulls it in. One data dir per worker; tests wipe it
 // with `resetDataDir()`.
 process.env.ADMIN_PASSWORD ??= "test-admin-password";
-process.env.DATA_DIR ??= path.join(os.tmpdir(), `markdown-reader-test-${process.pid}`);
+process.env.DATA_DIR ??= path.join(os.tmpdir(), `markvault-test-${process.pid}`);

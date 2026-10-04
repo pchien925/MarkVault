@@ -19,7 +19,7 @@ const mono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(env.SITE_URL),
-  title: { default: "Markdown Reader", template: "%s · Markdown Reader" },
+  title: { default: "MarkVault", template: "%s · MarkVault" },
   description: "Tải lên và đọc tài liệu Markdown trên mọi thiết bị.",
 };
 
@@ -37,7 +37,7 @@ export const viewport: Viewport = {
  * `stores/ui.store.ts` persisted — otherwise a dark-mode reader would see a
  * white flash on every load.
  */
-const bootScript = `(function(){try{var s=JSON.parse(localStorage.getItem("mr-ui")||"{}").state||{};var t=s.theme||"system";var d=t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d);}catch(e){}})();`;
+const bootScript = `(function(){try{var s=JSON.parse(localStorage.getItem("mkv-ui")||"{}").state||{};var t=s.theme||"system";var d=t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d);}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

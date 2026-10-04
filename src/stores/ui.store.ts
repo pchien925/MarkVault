@@ -5,7 +5,7 @@ import { persist } from "zustand/middleware";
 export type ThemeChoice = "system" | "light" | "dark";
 
 /** localStorage key; `app/layout.tsx` reads it before paint to avoid a flash. */
-export const UI_STORAGE_KEY = "mr-ui";
+export const UI_STORAGE_KEY = "mkv-ui";
 
 interface UiState {
   theme: ThemeChoice;

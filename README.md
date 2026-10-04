@@ -1,4 +1,4 @@
-# Markdown Reader
+# MarkVault
 
 Upload Markdown files from a laptop or phone and read them comfortably on any screen.
 Next.js 16 (App Router) · React 19 · Tailwind CSS v4 · React Query · zod. Everything is stored as files in `.data/`.

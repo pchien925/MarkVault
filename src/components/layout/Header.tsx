@@ -22,7 +22,7 @@ export function Header({ sidebar, isAdmin }: { sidebar: SidebarData; isAdmin: bo
           </DialogTrigger>
           <SheetContent>
             <DialogTitle className="flex h-14 items-center gap-2 border-b px-4 text-base">
-              <BookOpenText className="size-5 text-primary" /> Markdown Reader
+              <BookOpenText className="size-5 text-primary" /> MarkVault
             </DialogTitle>
             <div className="flex-1 overflow-y-auto">
               <Suspense>
@@ -34,7 +34,7 @@ export function Header({ sidebar, isAdmin }: { sidebar: SidebarData; isAdmin: bo
 
         <Link href="/" className="flex items-center gap-2 font-semibold">
           <BookOpenText className="size-5 text-primary" />
-          <span className="hidden sm:inline">Markdown Reader</span>
+          <span className="hidden sm:inline">MarkVault</span>
         </Link>
 
         <div className="ml-auto flex items-center gap-1">

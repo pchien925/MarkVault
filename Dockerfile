@@ -1,5 +1,5 @@
-# Build: docker build -t markdown-reader .
-# Run:   docker run -p 3000:3000 -e ADMIN_PASSWORD=... -v markdown-data:/app/.data markdown-reader
+# Build: docker build -t markvault .
+# Run:   docker run -p 3000:3000 -e ADMIN_PASSWORD=... -v markvault-data:/app/.data markvault
 FROM node:22-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
