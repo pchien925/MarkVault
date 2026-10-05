@@ -95,7 +95,7 @@ export default async function DocPage({ params }: Props) {
       <aside className="hidden w-60 shrink-0 xl:block">
         <TocSidebar headings={headings} />
       </aside>
-      <div className="fixed bottom-4 right-4 z-30 flex flex-col items-end gap-2 xl:hidden">
+      <div className="fixed bottom-4 right-4 z-fab flex flex-col items-end gap-2 xl:hidden">
         <BackToTop />
         <TocButton headings={headings} />
       </div>

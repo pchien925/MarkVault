@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { api } from "@/lib/http";
 import { cn } from "@/lib/cn";
+import { notify } from "@/lib/toast";
 import type { DocRecord } from "@/services/docs/types";
 import type { FolderView } from "@/services/folders/types";
 import { FolderSelect } from "./FolderSelect";
@@ -68,7 +69,6 @@ export function Editor({
   const [tab, setTab] = useState<"write" | "preview">("write");
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(0);
-  const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
 
   const preview = useDeferredValue(content);
   const dirty = content !== saved.content || title !== saved.title || folderId !== saved.folderId || tags.join(",") !== saved.tags.join(",");
@@ -124,7 +124,7 @@ export function Editor({
         const { url, alt } = await api<{ url: string; alt: string }>("/api/media", { method: "POST", body: form });
         insert(`![${alt}](${url})\n`);
       } catch (err) {
-        setMessage({ kind: "error", text: err instanceof Error ? err.message : String(err) });
+        notify.fromError(err);
       } finally {
         setUploading((n) => n - 1);
       }
@@ -134,7 +134,6 @@ export function Editor({
   async function save() {
     if (saving) return;
     setSaving(true);
-    setMessage(null);
     const body = {
       content,
       title: title.trim() || undefined,
@@ -146,7 +145,7 @@ export function Editor({
         const updated = await api<DocRecord>(`/api/docs/${doc.id}`, { method: "PUT", json: body });
         setTitle(updated.title);
         setSaved({ content, title: updated.title, folderId, tags });
-        setMessage({ kind: "ok", text: "Đã lưu." });
+        notify.success("Đã lưu.");
         router.refresh();
       } else {
         const created = await api<DocRecord>("/api/docs", { method: "POST", json: body });
@@ -154,7 +153,7 @@ export function Editor({
         router.replace(`/admin/edit/${created.id}`);
       }
     } catch (err) {
-      setMessage({ kind: "error", text: err instanceof Error ? err.message : String(err) });
+      notify.fromError(err);
     } finally {
       setSaving(false);
     }
@@ -188,7 +187,7 @@ export function Editor({
         </div>
       </div>
 
-      <div className="sticky top-14 z-30 lg:top-0 -mx-3 flex flex-wrap items-center gap-1 border-y bg-background/95 px-3 py-2 backdrop-blur sm:mx-0 sm:rounded-lg sm:border">
+      <div className="sticky top-14 z-fab lg:top-0 -mx-3 flex flex-wrap items-center gap-1 border-y bg-background/95 px-3 py-2 backdrop-blur sm:mx-0 sm:rounded-lg sm:border">
         <div className="mr-1 inline-flex rounded-md border p-0.5 lg:hidden">
           {(["write", "preview"] as const).map((t) => (
             <button
@@ -227,11 +226,6 @@ export function Editor({
           />
         </div>
         <div className="ml-auto flex items-center gap-2">
-          {message && (
-            <span className={cn("hidden text-sm sm:inline", message.kind === "error" ? "text-destructive" : "text-emerald-600")}>
-              {message.text}
-            </span>
-          )}
           {doc && (
             <Button variant="outline" size="sm" asChild>
               <Link href={`/d/${doc.slug}`}>
@@ -245,9 +239,6 @@ export function Editor({
           </Button>
         </div>
       </div>
-      {message && (
-        <p className={cn("text-sm sm:hidden", message.kind === "error" ? "text-destructive" : "text-emerald-600")}>{message.text}</p>
-      )}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <textarea

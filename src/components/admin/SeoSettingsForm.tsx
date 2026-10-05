@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Label, inputClass } from "@/components/ui/input";
 import { api } from "@/lib/http";
 import { cn } from "@/lib/cn";
+import { notify } from "@/lib/toast";
 import type { SeoSettingsInput } from "@/services/settings/seo.schema";
 import type { SeoSettings } from "@/services/settings/seo.store";
 import { PageHeader } from "./PageHeader";
@@ -148,7 +149,6 @@ function Form({ initial, siteUrl }: { initial: SeoSettings; siteUrl: string }) {
   const [ogImage, setOgImage] = useState(initial.ogImage);
   const [imageBusy, setImageBusy] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
 
   const set = <K extends keyof SeoSettingsInput>(key: K, value: SeoSettingsInput[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
@@ -156,13 +156,12 @@ function Form({ initial, siteUrl }: { initial: SeoSettings; siteUrl: string }) {
   /** Upload or delete the share image; the server saves it, so only the cache needs the result. */
   async function changeImage(request: () => Promise<SeoSettings>) {
     setImageBusy(true);
-    setMessage(null);
     try {
       const saved = await request();
       setOgImage(saved.ogImage);
       client.setQueryData<SeoSettings>(queryKeys.seo, (old) => (old ? { ...old, ogImage: saved.ogImage } : saved));
     } catch (err) {
-      setMessage({ kind: "error", text: err instanceof Error ? err.message : String(err) });
+      notify.fromError(err);
     } finally {
       setImageBusy(false);
     }
@@ -171,7 +170,6 @@ function Form({ initial, siteUrl }: { initial: SeoSettings; siteUrl: string }) {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
-    setMessage(null);
     const body: SeoSettingsInput = {
       ...form,
       keywords: keywords
@@ -182,9 +180,9 @@ function Form({ initial, siteUrl }: { initial: SeoSettings; siteUrl: string }) {
     try {
       const saved = await api<SeoSettings>("/api/settings/seo", { method: "PUT", json: body });
       client.setQueryData(queryKeys.seo, saved);
-      setMessage({ kind: "ok", text: "Đã lưu cài đặt SEO." });
+      notify.success("Đã lưu cài đặt SEO.");
     } catch (err) {
-      setMessage({ kind: "error", text: err instanceof Error ? err.message : String(err) });
+      notify.fromError(err);
     } finally {
       setSaving(false);
     }
@@ -192,12 +190,6 @@ function Form({ initial, siteUrl }: { initial: SeoSettings; siteUrl: string }) {
 
   return (
     <form onSubmit={submit} className="max-w-3xl space-y-4">
-      {message && (
-        <p className={cn("text-sm", message.kind === "error" ? "text-destructive" : "text-muted-foreground")}>
-          {message.text}
-        </p>
-      )}
-
       <Section title="Thông tin chung" hint="Dùng cho thẻ title, meta description và khi chia sẻ link.">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">

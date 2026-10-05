@@ -2,12 +2,14 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BookOpenText, BookOpen, LogOut, Menu } from "lucide-react";
+import { BookOpenText, BookOpen, LogOut, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle, DialogTrigger, SheetContent } from "@/components/ui/dialog";
 import { api } from "@/lib/http";
 import { cn } from "@/lib/cn";
+import { useHydrated } from "@/lib/use-hydrated";
+import { useUiStore } from "@/stores/ui.store";
 import { ADMIN_NAV, isNavActive } from "./nav";
 
 function Brand() {
@@ -19,7 +21,7 @@ function Brand() {
   );
 }
 
-function NavBody({ onNavigate }: { onNavigate?: () => void }) {
+function NavBody({ onNavigate, collapsed = false }: { onNavigate?: () => void; collapsed?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
   async function logout() {
@@ -28,8 +30,15 @@ function NavBody({ onNavigate }: { onNavigate?: () => void }) {
     router.refresh();
   }
 
+  const row = cn(
+    "flex w-full items-center gap-2 rounded-md py-1.5 hover:bg-muted",
+    collapsed ? "justify-center px-0" : "px-2",
+  );
+  /** Collapsed rows show only the icon, so the label moves into the tooltip. */
+  const tip = (label: string) => (collapsed ? { title: label, "aria-label": label } : {});
+
   return (
-    <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-3 text-sm">
+    <div className="flex flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto p-3 text-sm">
       <nav aria-label="Quản lý">
         <ul className="space-y-0.5">
           {ADMIN_NAV.map((item) => {
@@ -40,13 +49,11 @@ function NavBody({ onNavigate }: { onNavigate?: () => void }) {
                   href={item.href}
                   onClick={onNavigate}
                   aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted",
-                    active && "bg-accent font-medium text-accent-foreground hover:bg-accent",
-                  )}
+                  {...tip(item.label)}
+                  className={cn(row, active && "bg-accent font-medium text-accent-foreground hover:bg-accent")}
                 >
-                  <item.icon className="size-4 text-muted-foreground" />
-                  {item.label}
+                  <item.icon className="size-4 shrink-0 text-muted-foreground" />
+                  {!collapsed && <span className="truncate">{item.label}</span>}
                 </Link>
               </li>
             );
@@ -55,28 +62,33 @@ function NavBody({ onNavigate }: { onNavigate?: () => void }) {
       </nav>
 
       <div className="mt-auto space-y-0.5 border-t pt-3">
-        <Link href="/" onClick={onNavigate} className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted">
-          <BookOpen className="size-4 text-muted-foreground" />
-          Trang đọc
+        <Link href="/" onClick={onNavigate} {...tip("Trang đọc")} className={row}>
+          <BookOpen className="size-4 shrink-0 text-muted-foreground" />
+          {!collapsed && <span className="truncate">Trang đọc</span>}
         </Link>
-        <div className="flex items-center gap-1">
-          <ThemeToggle />
-          <Button variant="ghost" size="icon" onClick={logout} aria-label="Đăng xuất" title="Đăng xuất">
-            <LogOut />
-          </Button>
-        </div>
+        <ThemeToggle showLabel={!collapsed} className={row} />
+        <button type="button" onClick={logout} {...tip("Đăng xuất")} className={row}>
+          <LogOut className="size-4 shrink-0 text-muted-foreground" />
+          {!collapsed && <span className="truncate">Đăng xuất</span>}
+        </button>
       </div>
     </div>
   );
 }
 
-/** Fixed column on desktop; a top bar with a slide-in sheet on smaller screens. */
+/** Fixed column on desktop (collapsible to icons); a top bar with a slide-in sheet on smaller screens. */
 export function AdminSidebar() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const hydrated = useHydrated();
+  const stored = useUiStore((s) => s.adminNavCollapsed);
+  const setCollapsed = useUiStore((s) => s.setAdminNavCollapsed);
+  // Expanded until the persisted value is readable, so it matches the server HTML.
+  const collapsed = hydrated && stored;
+  const toggleLabel = collapsed ? "Mở rộng menu" : "Thu gọn menu";
 
   return (
     <>
-      <header className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b bg-background/85 px-3 backdrop-blur lg:hidden">
+      <header className="sticky top-0 z-header flex h-14 items-center gap-2 border-b bg-background/85 px-3 backdrop-blur lg:hidden">
         <Dialog open={menuOpen} onOpenChange={setMenuOpen}>
           <DialogTrigger asChild>
             <Button variant="ghost" size="icon" aria-label="Mở menu quản lý">
@@ -95,11 +107,23 @@ export function AdminSidebar() {
         </Link>
       </header>
 
-      <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col border-r bg-background lg:flex">
-        <Link href="/admin/docs" className="flex h-14 shrink-0 items-center gap-2 border-b px-5 font-semibold">
-          <Brand />
-        </Link>
-        <NavBody />
+      <aside
+        className={cn(
+          "sticky top-0 hidden h-dvh shrink-0 flex-col border-r bg-background transition-[width] duration-200 lg:flex",
+          collapsed ? "w-14" : "w-56",
+        )}
+      >
+        <div className={cn("flex h-14 shrink-0 items-center border-b", collapsed ? "justify-center" : "justify-between pr-2 pl-5")}>
+          {!collapsed && (
+            <Link href="/admin/docs" className="flex items-center gap-2 font-semibold whitespace-nowrap">
+              <Brand />
+            </Link>
+          )}
+          <Button variant="ghost" size="icon" onClick={() => setCollapsed(!collapsed)} aria-label={toggleLabel} title={toggleLabel}>
+            {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
+          </Button>
+        </div>
+        <NavBody collapsed={collapsed} />
       </aside>
     </>
   );

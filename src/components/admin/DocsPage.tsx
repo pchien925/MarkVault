@@ -118,7 +118,7 @@ export function DocsPage({ initialFolder }: { initialFolder: string | null }) {
       />
 
       {dragging && (
-        <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center bg-background/80 p-6 backdrop-blur-sm">
+        <div className="pointer-events-none fixed inset-0 z-overlay grid place-items-center bg-background/80 p-6 backdrop-blur-sm">
           <div className="flex size-full flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-primary text-primary">
             <FileUp className="size-10" />
             <p className="font-medium">Thả file .md để tải lên</p>

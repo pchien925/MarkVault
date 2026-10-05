@@ -70,6 +70,16 @@
   --radius-xl: calc(var(--radius) + 4px);
   --font-sans: var(--font-sans-family), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-mono-family), ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Layer scale — use `z-<name>`, never raw numbers. Floating layers (popover,
+     dropdown, tooltip) sit above modals because they can open inside one. */
+  --z-index-sticky: 10;
+  --z-index-fab: 30;
+  --z-index-header: 40;
+  --z-index-overlay: 50;
+  --z-index-modal: 60;
+  --z-index-popover: 70;
+  --z-index-toast: 80;
 }
 
 @layer base {

@@ -13,6 +13,9 @@ interface UiState {
   /** Reading font size step, 0 = default. */
   fontStep: number;
   setFontStep: (step: number) => void;
+  /** Desktop admin sidebar shows icons only. */
+  adminNavCollapsed: boolean;
+  setAdminNavCollapsed: (collapsed: boolean) => void;
 }
 
 export const useUiStore = create<UiState>()(
@@ -22,6 +25,8 @@ export const useUiStore = create<UiState>()(
       setTheme: (theme) => set({ theme }),
       fontStep: 0,
       setFontStep: (fontStep) => set({ fontStep: Math.max(-1, Math.min(2, fontStep)) }),
+      adminNavCollapsed: false,
+      setAdminNavCollapsed: (adminNavCollapsed) => set({ adminNavCollapsed }),
     }),
     { name: UI_STORAGE_KEY },
   ),
