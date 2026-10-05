@@ -50,7 +50,7 @@ function FolderNode({
         <button
           type="button"
           onClick={() => setOpen(!expanded)}
-          className={cn("grid size-7 shrink-0 cursor-pointer place-items-center rounded text-muted-foreground", kids.length === 0 && "invisible")}
+          className={cn("grid size-7 shrink-0 pointer-coarse:size-11 cursor-pointer place-items-center rounded text-muted-foreground", kids.length === 0 && "invisible")}
           aria-label={expanded ? "Thu gọn" : "Mở rộng"}
           aria-expanded={expanded}
         >

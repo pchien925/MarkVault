@@ -1,12 +1,13 @@
 "use client";
 import { useEffect } from "react";
-import { Monitor, Moon, Sun } from "lucide-react";
+import { Coffee, Monitor, Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useHydrated } from "@/lib/use-hydrated";
 import { applyTheme, useUiStore, type ThemeChoice } from "@/stores/ui.store";
 
-const NEXT: Record<ThemeChoice, ThemeChoice> = { system: "light", light: "dark", dark: "system" };
-const LABEL: Record<ThemeChoice, string> = { system: "Theo hệ thống", light: "Sáng", dark: "Tối" };
+const NEXT: Record<ThemeChoice, ThemeChoice> = { system: "light", light: "sepia", sepia: "dark", dark: "system" };
+const LABEL: Record<ThemeChoice, string> = { system: "Theo hệ thống", light: "Sáng", sepia: "Sepia", dark: "Tối" };
+const ICON: Record<ThemeChoice, typeof Sun> = { system: Monitor, light: Sun, sepia: Coffee, dark: Moon };
 
 /**
  * Icon button by default. Passing `showLabel` renders a plain row-style button
@@ -29,7 +30,7 @@ export function ThemeToggle({ showLabel, className }: { showLabel?: boolean; cla
     return () => media.removeEventListener("change", onChange);
   }, [hydrated, theme]);
 
-  const Icon = theme === "dark" ? Moon : theme === "light" ? Sun : Monitor;
+  const Icon = ICON[theme];
   const label = `Giao diện: ${LABEL[theme]}`;
   if (showLabel !== undefined) {
     return (

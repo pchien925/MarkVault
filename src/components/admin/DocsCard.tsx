@@ -190,7 +190,7 @@ export function DocsCard({
   }
 
   return (
-    <section className="space-y-3 rounded-xl border bg-card p-4 sm:p-5">
+    <section className="min-w-0 space-y-3 rounded-xl border bg-card p-4 sm:p-5">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="font-semibold">
           {heading} <span className="font-normal text-muted-foreground">({shown.length})</span>
@@ -225,7 +225,7 @@ export function DocsCard({
         </div>
       ) : (
         <>
-          <div className="sticky top-0 z-sticky -mx-2 flex min-h-11 items-center gap-2 border-b bg-card px-2 py-1.5 text-sm">
+          <div className="sticky top-14 z-sticky lg:top-0 -mx-2 flex min-h-11 items-center gap-2 border-b bg-card px-2 py-1.5 text-sm">
             <input
               type="checkbox"
               className="size-4 accent-primary"
@@ -237,7 +237,10 @@ export function DocsCard({
               onChange={() => setChecked(allPicked ? new Set() : new Set(shown.map((d) => d.id)))}
             />
             {picked.length === 0 ? (
-              <span className="text-muted-foreground">Chọn để chuyển thư mục / đổi tag hàng loạt</span>
+              <span className="text-muted-foreground">
+                <span className="sm:hidden">Chọn nhiều để sửa hàng loạt</span>
+                <span className="hidden sm:inline">Chọn để chuyển thư mục / đổi tag hàng loạt</span>
+              </span>
             ) : (
               <>
                 <span className="font-medium">Đã chọn {picked.length}</span>
@@ -265,7 +268,7 @@ export function DocsCard({
                     <Link href={`/admin/edit/${doc.id}`} className="block truncate font-medium hover:underline">
                       {doc.title}
                     </Link>
-                    <p className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+                    <p className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted-foreground [overflow-wrap:anywhere]">
                       {selected === null && <span>{doc.folderId ? folderName.get(doc.folderId) : "Ngoài thư mục"}</span>}
                       <span>{formatDate(doc.updatedAt)}</span>
                       <span>{formatSize(doc.size)}</span>
@@ -273,7 +276,7 @@ export function DocsCard({
                     </p>
                   </div>
                 </div>
-                <div className="flex shrink-0 items-center gap-1">
+                <div className="flex shrink-0 items-center gap-1 pl-4 sm:pl-0">
                   <Button variant="ghost" size="iconSm" asChild>
                     <Link href={`/d/${doc.slug}`} aria-label="Xem" title="Xem">
                       <Eye />

@@ -3,14 +3,17 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Pencil } from "lucide-react";
 import { Breadcrumbs } from "@/components/docs/Breadcrumbs";
+import { DocPager } from "@/components/docs/DocPager";
 import { formatDate } from "@/components/docs/DocList";
+import { FavoriteButton, TrackVisit } from "@/components/docs/ReaderLibrary";
 import { RelockButton, UnlockPanel } from "@/components/docs/UnlockPanel";
 import { extractHeadings } from "@/components/markdown/headings";
 import { MarkdownView } from "@/components/markdown/MarkdownView";
-import { BackToTop, FontSizeButtons, ReaderFont } from "@/components/markdown/ReaderControls";
+import { BackToTop, FontSizeButtons, ReaderFont, ReadingProgress } from "@/components/markdown/ReaderControls";
 import { TocButton, TocSidebar } from "@/components/markdown/Toc";
 import { Button } from "@/components/ui/button";
 import { readDocContent } from "@/services/docs/docs.store";
+import { prevNext } from "@/services/docs/order";
 import { parseMarkdown } from "@/services/docs/parse";
 import { folderChain } from "@/services/folders/folders.store";
 import { loadLibrary } from "@/services/library";
@@ -53,6 +56,7 @@ export default async function DocPage({ params }: Props) {
 
   const { body } = parseMarkdown(await readDocContent(doc.id));
   const headings = extractHeadings(body);
+  const { prev, next } = prevNext(library.readableDocs, doc);
   const hasOwnTitle = /^\s{0,3}#\s+\S/m.test(body);
   const crumbs = chain.map((f, i) => ({
     label: f.name,
@@ -64,6 +68,8 @@ export default async function DocPage({ params }: Props) {
 
   return (
     <div className="flex gap-10 px-4 py-6 sm:px-6 lg:px-10">
+      <ReadingProgress />
+      <TrackVisit slug={doc.slug} />
       <article className="mx-auto w-full min-w-0 max-w-3xl">
         <div className="mb-6 space-y-3 border-b pb-4">
           <Breadcrumbs items={[...crumbs, { label: doc.title }]} />
@@ -84,6 +90,7 @@ export default async function DocPage({ params }: Props) {
                   </Link>
                 </Button>
               )}
+              <FavoriteButton slug={doc.slug} />
               <FontSizeButtons />
             </span>
           </div>
@@ -91,11 +98,12 @@ export default async function DocPage({ params }: Props) {
         <ReaderFont>
           <MarkdownView content={body} />
         </ReaderFont>
+        <DocPager prev={prev} next={next} />
       </article>
       <aside className="hidden w-60 shrink-0 xl:block">
         <TocSidebar headings={headings} />
       </aside>
-      <div className="fixed bottom-4 right-4 z-fab flex flex-col items-end gap-2 xl:hidden">
+      <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-fab flex flex-col items-end gap-2 xl:hidden">
         <BackToTop />
         <TocButton headings={headings} />
       </div>

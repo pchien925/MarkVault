@@ -47,6 +47,26 @@
   color-scheme: dark;
 }
 
+/* Warm paper reading theme; `data-theme`, not a class (Tailwind's `sepia`
+   utility is a filter). Code highlighting keeps the light palette. */
+:root[data-theme="sepia"] {
+  --background: oklch(0.95 0.025 85);
+  --foreground: oklch(0.3 0.035 60);
+  --card: oklch(0.97 0.02 85);
+  --card-foreground: var(--foreground);
+  --muted: oklch(0.91 0.03 80);
+  --muted-foreground: oklch(0.5 0.04 65);
+  --border: oklch(0.86 0.035 78);
+  --input: oklch(0.82 0.04 75);
+  --primary: oklch(0.5 0.12 45);
+  --primary-foreground: oklch(0.98 0.01 85);
+  --accent: oklch(0.9 0.04 70);
+  --accent-foreground: oklch(0.32 0.06 50);
+  --ring: oklch(0.6 0.1 50);
+  --highlight: oklch(0.88 0.1 90);
+  color-scheme: light;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -95,6 +115,9 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
+    /* `viewport-fit=cover`: keep content clear of a landscape notch. */
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
   }
   /* Radix scroll-lock (react-remove-scroll-bar) adds a margin-right equal to the
      scrollbar width; with a stable gutter that compensation is redundant and
@@ -174,15 +197,16 @@
   }
 }
 
-/* Reader-chosen text size (`ReaderFont`); prose children size in em, so
-   overriding the root font-size scales everything together. */
-[data-font="-1"] > .markdown-body {
+/* Reader-chosen text size: `<html data-font>` is set before paint (boot script
+   in `app/layout.tsx`), `.reader-font` (`ReaderFont`) scopes it to the reader.
+   Prose children size in em, so overriding the root font-size scales everything. */
+html[data-font="-1"] .reader-font > .markdown-body {
   font-size: 0.9375rem;
 }
-[data-font="1"] > .markdown-body {
+html[data-font="1"] .reader-font > .markdown-body {
   font-size: 1.25rem;
 }
-[data-font="2"] > .markdown-body {
+html[data-font="2"] .reader-font > .markdown-body {
   font-size: 1.4rem;
 }
 

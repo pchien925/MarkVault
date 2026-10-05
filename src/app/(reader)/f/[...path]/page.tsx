@@ -7,6 +7,7 @@ import { DocList } from "@/components/docs/DocList";
 import { FolderGrid } from "@/components/docs/FolderGrid";
 import { RelockButton, UnlockPanel } from "@/components/docs/UnlockPanel";
 import { Button } from "@/components/ui/button";
+import { siblings } from "@/services/docs/order";
 import { findFolderByPath, folderChain } from "@/services/folders/folders.store";
 import { loadLibrary } from "@/services/library";
 
@@ -62,7 +63,7 @@ export default async function FolderPage({ params }: Props) {
   }
 
   const subfolders = library.folderViews.filter((f) => f.parentId === folder.id);
-  const docs = library.readableDocs.filter((d) => d.folderId === folder.id);
+  const docs = siblings(library.readableDocs, folder.id);
   const counts: Record<string, number> = {};
   for (const d of library.readableDocs) if (d.folderId) counts[d.folderId] = (counts[d.folderId] ?? 0) + 1;
 

@@ -97,7 +97,7 @@ export function DocsPage({ initialFolder }: { initialFolder: string | null }) {
           </Button>
         }
       />
-      <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
         <FolderFilter
           folders={folders.data}
           docs={docs.data}

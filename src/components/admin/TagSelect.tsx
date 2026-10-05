@@ -97,11 +97,11 @@ export function TagSelect({
             <span className="text-muted-foreground">{placeholder}</span>
           ) : (
             value.map((name) => (
-              <span key={name} className="inline-flex items-center gap-0.5 rounded-full bg-muted py-0.5 pl-2 pr-1 text-xs">
-                {name}
+              <span key={name} className="inline-flex min-w-0 max-w-full items-center gap-0.5 rounded-full bg-muted py-0.5 pl-2 pr-1 text-xs">
+                <span className="truncate">{name}</span>
                 <button
                   type="button"
-                  className="cursor-pointer rounded-full p-0.5 hover:bg-background"
+                  className="shrink-0 cursor-pointer rounded-full p-0.5 hover:bg-background"
                   aria-label={`Bỏ tag ${name}`}
                   onPointerDown={(e) => e.stopPropagation()}
                   onClick={(e) => {

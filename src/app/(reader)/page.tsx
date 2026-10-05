@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Tag, Upload, X } from "lucide-react";
 import { DocList } from "@/components/docs/DocList";
 import { FolderGrid } from "@/components/docs/FolderGrid";
+import { ReaderShelves } from "@/components/docs/ReaderLibrary";
 import { Button } from "@/components/ui/button";
 import { loadLibrary } from "@/services/library";
 
@@ -35,6 +36,12 @@ export default async function HomePage({ searchParams }: Props) {
   const rootFolders = folderViews.filter((f) => f.parentId === null);
   const rootDocs = readableDocs.filter((d) => d.folderId === null);
   const recent = readableDocs.slice(0, 10);
+  const folderName = new Map(folderViews.map((f) => [f.id, f.name]));
+  const shelfDocs = readableDocs.map((d) => ({
+    slug: d.slug,
+    title: d.title,
+    folderName: d.folderId ? folderName.get(d.folderId) : undefined,
+  }));
 
   return (
     <div className="mx-auto max-w-4xl space-y-8 px-4 py-6 sm:px-6 lg:px-10">
@@ -48,6 +55,8 @@ export default async function HomePage({ searchParams }: Props) {
           </Button>
         )}
       </div>
+
+      <ReaderShelves docs={shelfDocs} />
 
       {rootFolders.length > 0 && (
         <section className="space-y-3">

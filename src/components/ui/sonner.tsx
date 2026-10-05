@@ -7,7 +7,8 @@ export function Toaster(props: ToasterProps) {
   const theme = useUiStore((s) => s.theme);
   return (
     <Sonner
-      theme={theme}
+      // Sepia is a light theme; its colors come through the CSS variables below.
+      theme={theme === "sepia" ? "light" : theme}
       position="bottom-right"
       closeButton
       className="font-sans"

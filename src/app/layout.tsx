@@ -50,6 +50,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Lets content reach under the notch/home bar; `env(safe-area-inset-*)` keeps it clear.
+  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#fcfcfb" },
     { media: "(prefers-color-scheme: dark)", color: "#1b1c20" },
@@ -57,11 +59,11 @@ export const viewport: Viewport = {
 };
 
 /**
- * Sets `.dark` and the reading size before first paint, from what
+ * Sets `.dark` / `data-theme="sepia"` and the reading size before first paint, from what
  * `stores/ui.store.ts` persisted — otherwise a dark-mode reader would see a
- * white flash on every load.
+ * white flash on every load, and a large-text reader a size jump (CLS).
  */
-const bootScript = `(function(){try{var s=JSON.parse(localStorage.getItem("mkv-ui")||"{}").state||{};var t=s.theme||"system";var d=t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d);}catch(e){}})();`;
+const bootScript = `(function(){try{var s=JSON.parse(localStorage.getItem("mkv-ui")||"{}").state||{};var t=s.theme||"system";var d=t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d);if(t==="sepia")document.documentElement.dataset.theme="sepia";var f=s.fontStep;if(f===-1||f===1||f===2)document.documentElement.dataset.font=String(f);}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
