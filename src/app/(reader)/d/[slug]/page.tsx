@@ -8,10 +8,12 @@ import { formatDate } from "@/components/docs/DocList";
 import { FavoriteButton, TrackVisit } from "@/components/docs/ReaderLibrary";
 import { RelockButton, UnlockPanel } from "@/components/docs/UnlockPanel";
 import { extractHeadings } from "@/components/markdown/headings";
+import { ImageLightbox } from "@/components/markdown/ImageLightbox";
 import { MarkdownView } from "@/components/markdown/MarkdownView";
 import { BackToTop, FontSizeButtons, ReaderFont, ReadingProgress } from "@/components/markdown/ReaderControls";
 import { TocButton, TocSidebar } from "@/components/markdown/Toc";
 import { Button } from "@/components/ui/button";
+import { formatRelative, readingMinutes } from "@/lib/reading";
 import { readDocContent } from "@/services/docs/docs.store";
 import { prevNext } from "@/services/docs/order";
 import { parseMarkdown } from "@/services/docs/parse";
@@ -75,7 +77,12 @@ export default async function DocPage({ params }: Props) {
           <Breadcrumbs items={[...crumbs, { label: doc.title }]} />
           {!hasOwnTitle && <h1 className="text-2xl font-bold leading-tight sm:text-3xl">{doc.title}</h1>}
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            <span>Cập nhật {formatDate(doc.updatedAt)}</span>
+            <span>
+              ~{readingMinutes(body)} phút đọc · cập nhật{" "}
+              <time dateTime={doc.updatedAt} title={formatDate(doc.updatedAt)}>
+                {formatRelative(doc.updatedAt)}
+              </time>
+            </span>
             {doc.tags.map((t) => (
               <Link key={t} href={`/?tag=${encodeURIComponent(t)}`} className="rounded-full bg-muted px-2 py-0.5 hover:text-foreground">
                 #{t}
@@ -95,9 +102,11 @@ export default async function DocPage({ params }: Props) {
             </span>
           </div>
         </div>
-        <ReaderFont>
-          <MarkdownView content={body} />
-        </ReaderFont>
+        <ImageLightbox>
+          <ReaderFont>
+            <MarkdownView content={body} />
+          </ReaderFont>
+        </ImageLightbox>
         <DocPager prev={prev} next={next} />
       </article>
       <aside className="hidden w-60 shrink-0 xl:block">

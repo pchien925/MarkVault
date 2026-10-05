@@ -1,9 +1,10 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { BookOpenText, Loader2, LogIn } from "lucide-react";
+import { Loader2, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
+import { Logo } from "@/components/layout/Logo";
 import { api } from "@/lib/http";
 
 export function LoginForm({ next }: { next: string }) {
@@ -28,7 +29,7 @@ export function LoginForm({ next }: { next: string }) {
   return (
     <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-xl border bg-card p-6 shadow-sm">
       <div className="flex items-center gap-2 text-lg font-semibold">
-        <BookOpenText className="size-6 text-primary" /> Quản trị
+        <Logo className="size-6" /> Quản trị
       </div>
       <div className="space-y-2">
         <Label htmlFor="password">Mật khẩu quản trị</Label>

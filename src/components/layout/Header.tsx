@@ -1,9 +1,10 @@
 "use client";
 import { Suspense, useState } from "react";
 import Link from "next/link";
-import { BookOpenText, Menu, Settings } from "lucide-react";
+import { Menu, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle, DialogTrigger, SheetContent } from "@/components/ui/dialog";
+import { Logo } from "./Logo";
 import { SearchCommand } from "./SearchCommand";
 import { SidebarNav, type SidebarData } from "./SidebarNav";
 import { ThemeToggle } from "./ThemeToggle";
@@ -22,7 +23,7 @@ export function Header({ sidebar, isAdmin }: { sidebar: SidebarData; isAdmin: bo
           </DialogTrigger>
           <SheetContent>
             <DialogTitle className="flex h-14 items-center gap-2 border-b px-4 text-base">
-              <BookOpenText className="size-5 text-primary" /> MarkVault
+              <Logo /> MarkVault
             </DialogTitle>
             <div className="flex-1 overflow-y-auto">
               <Suspense>
@@ -33,7 +34,7 @@ export function Header({ sidebar, isAdmin }: { sidebar: SidebarData; isAdmin: bo
         </Dialog>
 
         <Link href="/" className="flex items-center gap-2 font-semibold">
-          <BookOpenText className="size-5 text-primary" />
+          <Logo />
           <span className="hidden sm:inline">MarkVault</span>
         </Link>
 

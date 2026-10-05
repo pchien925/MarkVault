@@ -165,6 +165,84 @@
 .markdown-body img {
   @apply mx-auto max-w-full rounded-lg;
 }
+/* Images open full screen (`ImageLightbox`); those inside a link still navigate. */
+.lightbox-scope .markdown-body img:not(a img) {
+  cursor: zoom-in;
+}
+
+/* Code block chrome (`CodeBlock`): language label + copy button in the corner. */
+.markdown-body .code-block {
+  @apply relative my-6;
+}
+.markdown-body .code-block > pre {
+  @apply my-0 pt-9;
+}
+.markdown-body .code-toolbar {
+  @apply absolute right-1.5 top-1.5 flex items-center gap-1;
+}
+.markdown-body .code-lang {
+  @apply select-none px-1 font-mono text-[0.7rem] uppercase tracking-wide text-muted-foreground;
+}
+.markdown-body .code-copy {
+  @apply inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-background hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
+}
+.markdown-body .code-copy svg {
+  @apply size-4;
+}
+@media (pointer: coarse) {
+  .markdown-body .code-copy {
+    @apply size-9;
+  }
+}
+
+/* GitHub-style alerts: `> [!NOTE]` (`remark-callouts`). The tint mixes from one
+   colour per type, so it fits light, dark and sepia alike. */
+.markdown-body .callout {
+  --callout: oklch(0.55 0.15 255);
+  @apply my-6 rounded-lg border-l-4 px-4 py-3;
+  border-left-color: var(--callout);
+  background: color-mix(in oklch, var(--callout) 9%, transparent);
+}
+.markdown-body .callout > :first-child {
+  @apply mt-0;
+}
+.markdown-body .callout > :last-child {
+  @apply mb-0;
+}
+.markdown-body .callout-title {
+  @apply mb-1.5 flex items-center gap-2 font-semibold;
+  color: var(--callout);
+}
+.markdown-body .callout-title svg {
+  @apply size-[1.1em] shrink-0;
+}
+.markdown-body .callout-tip {
+  --callout: oklch(0.55 0.14 150);
+}
+.markdown-body .callout-important {
+  --callout: oklch(0.55 0.18 300);
+}
+.markdown-body .callout-warning {
+  --callout: oklch(0.6 0.13 75);
+}
+.markdown-body .callout-caution {
+  --callout: oklch(0.56 0.19 27);
+}
+.dark .markdown-body .callout {
+  --callout: oklch(0.72 0.13 255);
+}
+.dark .markdown-body .callout-tip {
+  --callout: oklch(0.74 0.14 150);
+}
+.dark .markdown-body .callout-important {
+  --callout: oklch(0.74 0.15 300);
+}
+.dark .markdown-body .callout-warning {
+  --callout: oklch(0.8 0.13 80);
+}
+.dark .markdown-body .callout-caution {
+  --callout: oklch(0.7 0.17 25);
+}
 /* Wide tables scroll inside their own box instead of the page. */
 .markdown-body .table-wrap {
   @apply my-6 overflow-x-auto rounded-lg border;

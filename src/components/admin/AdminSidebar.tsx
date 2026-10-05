@@ -2,8 +2,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BookOpenText, BookOpen, LogOut, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { BookOpen, ChevronsLeft, ChevronsRight, LogOut, Menu } from "lucide-react";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
+import { Logo } from "@/components/layout/Logo";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle, DialogTrigger, SheetContent } from "@/components/ui/dialog";
 import { api } from "@/lib/http";
@@ -15,13 +16,22 @@ import { ADMIN_NAV, isNavActive } from "./nav";
 function Brand() {
   return (
     <>
-      <BookOpenText className="size-5 text-primary" />
+      <Logo />
       <span>Quản lý</span>
     </>
   );
 }
 
-function NavBody({ onNavigate, collapsed = false }: { onNavigate?: () => void; collapsed?: boolean }) {
+function NavBody({
+  onNavigate,
+  collapsed = false,
+  onToggleCollapse,
+}: {
+  onNavigate?: () => void;
+  collapsed?: boolean;
+  /** Desktop only: renders the collapse/expand row below the nav items. */
+  onToggleCollapse?: () => void;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   async function logout() {
@@ -59,6 +69,22 @@ function NavBody({ onNavigate, collapsed = false }: { onNavigate?: () => void; c
             );
           })}
         </ul>
+        {onToggleCollapse && (
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            aria-expanded={!collapsed}
+            {...tip("Mở rộng menu")}
+            className={cn(row, "mt-0.5")}
+          >
+            {collapsed ? (
+              <ChevronsRight className="size-4 shrink-0 text-muted-foreground" />
+            ) : (
+              <ChevronsLeft className="size-4 shrink-0 text-muted-foreground" />
+            )}
+            {!collapsed && <span className="truncate">Thu gọn</span>}
+          </button>
+        )}
       </nav>
 
       <div className="mt-auto space-y-0.5 border-t pt-3">
@@ -84,7 +110,6 @@ export function AdminSidebar() {
   const setCollapsed = useUiStore((s) => s.setAdminNavCollapsed);
   // Expanded until the persisted value is readable, so it matches the server HTML.
   const collapsed = hydrated && stored;
-  const toggleLabel = collapsed ? "Mở rộng menu" : "Thu gọn menu";
 
   return (
     <>
@@ -113,17 +138,16 @@ export function AdminSidebar() {
           collapsed ? "w-14" : "w-56",
         )}
       >
-        <div className={cn("flex h-14 shrink-0 items-center border-b", collapsed ? "justify-center" : "justify-between pr-2 pl-5")}>
-          {!collapsed && (
-            <Link href="/admin/docs" className="flex items-center gap-2 font-semibold whitespace-nowrap">
-              <Brand />
-            </Link>
-          )}
-          <Button variant="ghost" size="icon" onClick={() => setCollapsed(!collapsed)} aria-label={toggleLabel} title={toggleLabel}>
-            {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
-          </Button>
+        <div className={cn("flex h-14 shrink-0 items-center border-b", collapsed ? "justify-center" : "pl-5")}>
+          <Link
+            href="/admin/docs"
+            className="flex items-center gap-2 font-semibold whitespace-nowrap"
+            {...(collapsed ? { title: "Quản lý", "aria-label": "Quản lý" } : {})}
+          >
+            {collapsed ? <Logo /> : <Brand />}
+          </Link>
         </div>
-        <NavBody collapsed={collapsed} />
+        <NavBody collapsed={collapsed} onToggleCollapse={() => setCollapsed(!collapsed)} />
       </aside>
     </>
   );
