@@ -18,6 +18,14 @@ export const updateDocSchema = z.object({
   tags: tagsSchema.optional(),
 });
 
+export const bulkUpdateDocsSchema = z
+  .object({
+    ids: z.array(z.string()).min(1).max(500),
+    folderId: z.string().nullable().optional(),
+    tags: z.object({ mode: z.enum(["add", "remove", "replace"]), values: tagsSchema }).optional(),
+  })
+  .refine((v) => v.folderId !== undefined || v.tags !== undefined, { message: "nothing to update" });
+
 export const MARKDOWN_EXTENSIONS = ["md", "markdown", "txt"];
 
 export function isMarkdownFile(name: string): boolean {

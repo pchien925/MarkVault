@@ -81,7 +81,7 @@ export default async function FolderPage({ params }: Props) {
             {policy.isPrivate && !library.ctx.isAdmin && <RelockButton folderId={policy.folderId} />}
             {library.ctx.isAdmin && (
               <Button size="sm" asChild>
-                <Link href={`/admin?folder=${folder.id}`}>
+                <Link href={`/admin/docs?folder=${folder.id}`}>
                   <Upload /> Tải lên
                 </Link>
               </Button>

@@ -12,12 +12,14 @@ export async function readJson<T>(file: string, fallback: T): Promise<T> {
 
 /**
  * Write-then-rename, so a crash mid-write cannot leave a half-written file
- * that `readJson` would then treat as empty.
+ * that `readJson` would then treat as empty. Owner-only modes: the data dir
+ * holds session tokens and password hashes, and other users or apps on the
+ * same server must not read them (ignored on Windows).
  */
 export async function writeFileAtomic(file: string, data: string | Uint8Array): Promise<void> {
-  await fs.mkdir(path.dirname(file), { recursive: true });
+  await fs.mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
   const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
-  await fs.writeFile(tmp, data);
+  await fs.writeFile(tmp, data, { mode: 0o600 });
   await fs.rename(tmp, file);
 }
 

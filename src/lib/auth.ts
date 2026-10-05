@@ -1,4 +1,5 @@
 import "server-only";
+import { scryptSync } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { env } from "@/config/env";
 import {
@@ -26,6 +27,23 @@ const COOKIE_OPTIONS = {
 };
 
 /**
+ * Every admin session stores a tag derived from the `ADMIN_PASSWORD` it was
+ * opened with, so changing the password (and restarting) logs out every
+ * existing session. scrypt rather than a plain hash: should `sessions.json`
+ * leak, guessing the password from the tag stays as slow as from the folder
+ * password hashes kept next to it. Cached per password value — computing it
+ * costs tens of milliseconds and `isAdmin()` runs on every admin request.
+ */
+let tagCache: { password: string; tag: string } | null = null;
+function adminSecretTag(): string {
+  if (tagCache?.password !== env.ADMIN_PASSWORD) {
+    const tag = scryptSync(env.ADMIN_PASSWORD, "markvault-admin-session-v1", 32).toString("hex");
+    tagCache = { password: env.ADMIN_PASSWORD, tag };
+  }
+  return tagCache.tag;
+}
+
+/**
  * The token never reaches client JavaScript: it lives in an httpOnly cookie
  * holding a random token checked against `.data/sessions.json`, so a session
  * can actually be revoked (logout, or expiry) rather than just being a marker
@@ -33,7 +51,7 @@ const COOKIE_OPTIONS = {
  */
 export async function createAdminSession(password: string): Promise<boolean> {
   if (!timingSafeEqualString(password, env.ADMIN_PASSWORD)) return false;
-  const token = await saveSession("admin");
+  const token = await saveSession("admin", [], adminSecretTag());
   (await cookies()).set(ADMIN_COOKIE, token, COOKIE_OPTIONS);
   return true;
 }
@@ -47,7 +65,8 @@ export async function destroyAdminSession(): Promise<void> {
 
 export async function isAdmin(): Promise<boolean> {
   const token = (await cookies()).get(ADMIN_COOKIE)?.value;
-  return !!token && (await getSession(token, "admin")) !== null;
+  const session = token ? await getSession(token, "admin") : null;
+  return !!session?.secretTag && timingSafeEqualString(session.secretTag, adminSecretTag());
 }
 
 /** What the current visitor may read: everything (admin) or what they unlocked. */

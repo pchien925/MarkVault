@@ -15,6 +15,8 @@ To open it from a phone on the same Wi-Fi, use the "Network" address that `next 
 
 Checks: `npm run check` (lint + typecheck + test). Production: `npm run build`, or use the `Dockerfile` (mount `.data` on a volume).
 
+Deploy to a VPS with PM2 (build on Windows via Git Bash): see [docs/deploy-vps.md](docs/deploy-vps.md).
+
 ## Folder access
 
 Each folder is one of:

@@ -24,6 +24,8 @@ export const API_ERROR_MESSAGES = {
   "folders.notEmpty": "Thư mục còn tài liệu hoặc thư mục con, hãy chuyển/xoá chúng trước.",
   "folders.passwordRequired": "Thư mục riêng tư cần có mật khẩu.",
   "folders.locked": "Thư mục này cần mật khẩu.",
+  "tags.notFound": "Không tìm thấy tag.",
+  "tags.nameExists": 'Đã có tag "{name}".',
   "media.noFile": "Chưa chọn ảnh.",
   "media.unsupportedType": '"{name}" không phải ảnh được hỗ trợ.',
   "media.tooLarge": '"{name}" lớn hơn {maxMb}MB.',

@@ -25,6 +25,7 @@ import { cn } from "@/lib/cn";
 import type { DocRecord } from "@/services/docs/types";
 import type { FolderView } from "@/services/folders/types";
 import { FolderSelect } from "./FolderSelect";
+import { TagSelect } from "./TagSelect";
 
 /** gray-matter is server-side; the preview only needs the frontmatter gone. */
 function stripFrontmatter(md: string): string {
@@ -62,15 +63,15 @@ export function Editor({
   const [content, setContent] = useState(initialContent);
   const [title, setTitle] = useState(doc?.title ?? "");
   const [folderId, setFolderId] = useState(doc?.folderId ?? defaultFolderId);
-  const [tags, setTags] = useState(doc?.tags.join(", ") ?? "");
-  const [saved, setSaved] = useState({ content: initialContent, title: doc?.title ?? "", folderId: doc?.folderId ?? defaultFolderId, tags: doc?.tags.join(", ") ?? "" });
+  const [tags, setTags] = useState<string[]>(doc?.tags ?? []);
+  const [saved, setSaved] = useState({ content: initialContent, title: doc?.title ?? "", folderId: doc?.folderId ?? defaultFolderId, tags: doc?.tags ?? [] });
   const [tab, setTab] = useState<"write" | "preview">("write");
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(0);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
 
   const preview = useDeferredValue(content);
-  const dirty = content !== saved.content || title !== saved.title || folderId !== saved.folderId || tags !== saved.tags;
+  const dirty = content !== saved.content || title !== saved.title || folderId !== saved.folderId || tags.join(",") !== saved.tags.join(",");
 
   useEffect(() => {
     if (!dirty) return;
@@ -138,7 +139,7 @@ export function Editor({
       content,
       title: title.trim() || undefined,
       folderId: folderId || null,
-      tags: tags.split(",").map((t) => t.trim()).filter(Boolean),
+      tags,
     };
     try {
       if (doc) {
@@ -183,11 +184,11 @@ export function Editor({
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="doc-tags">Tag</Label>
-          <Input id="doc-tags" value={tags} onChange={(e) => setTags(e.target.value)} placeholder="cách nhau bằng dấu phẩy" />
+          <TagSelect id="doc-tags" value={tags} onChange={setTags} />
         </div>
       </div>
 
-      <div className="sticky top-14 z-30 -mx-3 flex flex-wrap items-center gap-1 border-y bg-background/95 px-3 py-2 backdrop-blur sm:mx-0 sm:rounded-lg sm:border">
+      <div className="sticky top-14 z-30 lg:top-0 -mx-3 flex flex-wrap items-center gap-1 border-y bg-background/95 px-3 py-2 backdrop-blur sm:mx-0 sm:rounded-lg sm:border">
         <div className="mr-1 inline-flex rounded-md border p-0.5 lg:hidden">
           {(["write", "preview"] as const).map((t) => (
             <button

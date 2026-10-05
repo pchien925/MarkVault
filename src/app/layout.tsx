@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Be_Vietnam_Pro, JetBrains_Mono } from "next/font/google";
+import { connection } from "next/server";
 import { env } from "@/config/env";
 import { QueryProvider } from "@/providers/QueryProvider";
+import { getSeoSettings } from "@/services/settings/seo.store";
 import "@/styles/globals.css";
 
 const sans = Be_Vietnam_Pro({
@@ -17,11 +19,32 @@ const mono = JetBrains_Mono({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL(env.SITE_URL),
-  title: { default: "MarkVault", template: "%s · MarkVault" },
-  description: "Tải lên và đọc tài liệu Markdown trên mọi thiết bị.",
-};
+/** Site-wide SEO from the admin's settings; pages override title and robots. */
+export async function generateMetadata(): Promise<Metadata> {
+  // The settings live in a data file, not the build: never prerender them.
+  await connection();
+  const seo = await getSeoSettings();
+  return {
+    metadataBase: new URL(env.SITE_URL),
+    applicationName: seo.siteName,
+    title: { default: seo.siteName, template: seo.titleTemplate },
+    description: seo.description || undefined,
+    keywords: seo.keywords.length ? seo.keywords : undefined,
+    openGraph: {
+      type: "website",
+      locale: "vi_VN",
+      siteName: seo.siteName,
+      description: seo.description || undefined,
+      images: seo.ogImage ? [seo.ogImage] : undefined,
+    },
+    twitter: {
+      card: seo.ogImage ? "summary_large_image" : "summary",
+      site: seo.twitterHandle || undefined,
+      images: seo.ogImage ? [seo.ogImage] : undefined,
+    },
+    robots: seo.allowIndexing ? undefined : { index: false, follow: false },
+  };
+}
 
 export const viewport: Viewport = {
   width: "device-width",

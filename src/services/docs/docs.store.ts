@@ -6,6 +6,7 @@ import { dataPath } from "@/lib/data-dir";
 import { readJson, serialised, writeFileAtomic, writeJson } from "@/lib/json-store";
 import { slugify, uniqueSlug } from "@/lib/slug";
 import { deleteMediaFiles, referencedMedia, relinkMedia } from "../media/media.store";
+import { ensureTags, normaliseTagName } from "../tags/tags.store";
 import { normaliseTags, parseMarkdown, titleFromFilename } from "./parse";
 import type { DocRecord } from "./types";
 
@@ -75,6 +76,7 @@ export function createDoc(input: CreateDocInput): Promise<DocRecord> {
     await writeFileAtomic(docFile(doc.id), input.content);
     docs.push(doc);
     await relinkMedia(input.content, doc.folderId);
+    await ensureTags(doc.tags);
     return doc;
   });
 }
@@ -99,13 +101,58 @@ export function updateDoc(id: string, patch: UpdateDocInput): Promise<DocRecord>
     }
     if (patch.title?.trim()) doc.title = patch.title.trim();
     if (patch.folderId !== undefined) doc.folderId = patch.folderId;
-    if (patch.tags) doc.tags = normaliseTags(patch.tags);
+    if (patch.tags) {
+      doc.tags = normaliseTags(patch.tags);
+      await ensureTags(doc.tags);
+    }
     doc.updatedAt = new Date().toISOString();
 
     if (patch.content !== undefined || patch.folderId !== undefined) {
       await relinkMedia(patch.content ?? (await readDocContent(id)), doc.folderId);
     }
     return doc;
+  });
+}
+
+export interface BulkUpdateInput {
+  /** `undefined` keeps each doc's folder. */
+  folderId?: string | null;
+  tags?: { mode: "add" | "remove" | "replace"; values: string[] };
+}
+
+/** One write for many docs; an unknown id fails the whole batch. */
+export function bulkUpdateDocs(ids: string[], patch: BulkUpdateInput): Promise<DocRecord[]> {
+  return mutate(async (docs) => {
+    const targets = [...new Set(ids)].map((id) => docs.find((d) => d.id === id));
+    if (targets.some((d) => !d)) throw new CodedError("docs.notFound", 404);
+
+    const values = normaliseTags(patch.tags?.values ?? []);
+    if (patch.tags?.mode !== "remove") await ensureTags(values);
+    const now = new Date().toISOString();
+    for (const doc of targets as DocRecord[]) {
+      if (patch.tags?.mode === "add") doc.tags = normaliseTags([...doc.tags, ...values]);
+      else if (patch.tags?.mode === "remove") doc.tags = doc.tags.filter((t) => !values.includes(t));
+      else if (patch.tags?.mode === "replace") doc.tags = values;
+      if (patch.folderId !== undefined && patch.folderId !== doc.folderId) {
+        doc.folderId = patch.folderId;
+        await relinkMedia(await readDocContent(doc.id), doc.folderId);
+      }
+      doc.updatedAt = now;
+    }
+    return targets as DocRecord[];
+  });
+}
+
+/** Renames (or, with `to = null`, removes) a tag on every doc that carries it. */
+export function replaceTagInDocs(from: string, to: string | null): Promise<void> {
+  const oldName = normaliseTagName(from);
+  return mutate(async (docs) => {
+    const now = new Date().toISOString();
+    for (const doc of docs) {
+      if (!doc.tags.includes(oldName)) continue;
+      doc.tags = normaliseTags(doc.tags.flatMap((t) => (t !== oldName ? [t] : to === null ? [] : [to])));
+      doc.updatedAt = now;
+    }
   });
 }
 
@@ -117,10 +164,16 @@ export function deleteDoc(id: string): Promise<void> {
     const mine = referencedMedia(await readDocContent(id));
     docs.splice(i, 1);
     if (mine.length > 0) {
-      const stillUsed = new Set<string>();
-      for (const other of docs) for (const n of referencedMedia(await readDocContent(other.id))) stillUsed.add(n);
+      const stillUsed = await mediaUsedBy(docs);
       await deleteMediaFiles(mine.filter((n) => !stillUsed.has(n)));
     }
     await fs.rm(docFile(id), { force: true });
   });
+}
+
+/** Names of every image the bodies of `docs` point at. */
+export async function mediaUsedBy(docs: DocRecord[]): Promise<Set<string>> {
+  const used = new Set<string>();
+  for (const doc of docs) for (const n of referencedMedia(await readDocContent(doc.id))) used.add(n);
+  return used;
 }

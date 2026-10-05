@@ -22,6 +22,8 @@ export interface SessionRecord {
   kind: SessionKind;
   createdAt: string;
   grants: FolderGrant[];
+  /** Admin only: ties the session to the `ADMIN_PASSWORD` it was opened with (see `lib/auth.ts`). */
+  secretTag?: string;
 }
 
 const sessionsFile = () => dataPath("sessions.json");
@@ -50,10 +52,10 @@ function mutate<T>(task: (sessions: SessionRecord[]) => T): Promise<T> {
   });
 }
 
-export function saveSession(kind: SessionKind, grants: FolderGrant[] = []): Promise<string> {
+export function saveSession(kind: SessionKind, grants: FolderGrant[] = [], secretTag?: string): Promise<string> {
   const token = createToken();
   return mutate((sessions) => {
-    sessions.push({ token, kind, createdAt: new Date().toISOString(), grants });
+    sessions.push({ token, kind, createdAt: new Date().toISOString(), grants, ...(secretTag && { secretTag }) });
     return token;
   });
 }

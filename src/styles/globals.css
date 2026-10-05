@@ -79,9 +79,21 @@
   html {
     -webkit-text-size-adjust: 100%;
     scroll-padding-top: 4.5rem;
+    /* Reserve the scrollbar's space even on short pages, so switching between
+       long and short content doesn't shift the layout sideways. */
+    scrollbar-gutter: stable;
   }
   body {
     @apply bg-background text-foreground antialiased;
+  }
+  /* Radix scroll-lock (react-remove-scroll-bar) adds a margin-right equal to the
+     scrollbar width; with a stable gutter that compensation is redundant and
+     would push content left while a dialog is open. Browsers without
+     scrollbar-gutter (Safari < 18.2) keep Radix's compensation. */
+  @supports (scrollbar-gutter: stable) {
+    html body[data-scroll-locked] {
+      margin-right: 0 !important;
+    }
   }
 }
 
