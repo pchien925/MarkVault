@@ -162,7 +162,7 @@ export function UploadDialog({
             {result.errors.map((e) => (
               <li key={e.name} className="flex items-center gap-2 text-destructive">
                 <XCircle className="size-4 shrink-0" />
-                {e.message}
+                <span className="min-w-0 [overflow-wrap:anywhere]">{e.message}</span>
               </li>
             ))}
           </ul>
