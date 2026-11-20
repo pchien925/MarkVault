@@ -26,6 +26,7 @@ import { notify } from "@/lib/toast";
 import type { DocRecord } from "@/services/docs/types";
 import type { FolderView } from "@/services/folders/types";
 import { FolderSelect } from "./FolderSelect";
+import { ShareButton } from "./ShareLinks";
 import { TagSelect } from "./TagSelect";
 
 /** gray-matter is server-side; the preview only needs the frontmatter gone. */
@@ -226,6 +227,17 @@ export function Editor({
           />
         </div>
         <div className="ml-auto flex items-center gap-2">
+          {/* The saved folder, not the picked one: what a link opens follows what is stored. */}
+          {doc && (
+            <ShareButton
+              target={{
+                kind: "doc",
+                id: doc.id,
+                title: doc.title,
+                publicPath: folders.some((f) => f.id === saved.folderId && f.isPrivate) ? undefined : `/d/${doc.slug}`,
+              }}
+            />
+          )}
           {doc && (
             <Button variant="outline" size="sm" asChild>
               <Link href={`/d/${doc.slug}`}>

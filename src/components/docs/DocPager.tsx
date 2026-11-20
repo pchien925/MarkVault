@@ -4,21 +4,21 @@ import { cn } from "@/lib/cn";
 import type { DocRecord } from "@/services/docs/types";
 
 /** "Bài trước / Bài sau" within the doc's folder; see `services/docs/order.ts`. */
-export function DocPager({ prev, next }: { prev?: DocRecord; next?: DocRecord }) {
+export function DocPager({ prev, next, basePath = "/d" }: { prev?: DocRecord; next?: DocRecord; basePath?: string }) {
   if (!prev && !next) return null;
   return (
     <nav aria-label="Bài trong cùng thư mục" className="mt-12 grid gap-3 border-t pt-6 sm:grid-cols-2">
-      {prev ? <PagerLink doc={prev} dir="prev" /> : <span className="hidden sm:block" />}
-      {next && <PagerLink doc={next} dir="next" />}
+      {prev ? <PagerLink doc={prev} dir="prev" basePath={basePath} /> : <span className="hidden sm:block" />}
+      {next && <PagerLink doc={next} dir="next" basePath={basePath} />}
     </nav>
   );
 }
 
-function PagerLink({ doc, dir }: { doc: DocRecord; dir: "prev" | "next" }) {
+function PagerLink({ doc, dir, basePath }: { doc: DocRecord; dir: "prev" | "next"; basePath: string }) {
   const isNext = dir === "next";
   return (
     <Link
-      href={`/d/${doc.slug}`}
+      href={`${basePath}/${doc.slug}`}
       rel={dir}
       className={cn(
         "group flex flex-col gap-1 rounded-lg border bg-card px-4 py-3 transition-colors hover:bg-muted/60 active:bg-muted",

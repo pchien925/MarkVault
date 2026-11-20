@@ -1,9 +1,11 @@
 import { Editor } from "@/components/admin/Editor";
+import { requireAdminPage } from "@/lib/auth";
 import { listFolders, toFolderViews } from "@/services/folders/folders.store";
 
 type Props = { searchParams: Promise<{ folder?: string }> };
 
 export default async function NewDocPage({ searchParams }: Props) {
+  await requireAdminPage();
   const { folder } = await searchParams;
   const folders = toFolderViews(await listFolders(), { isAdmin: true, grants: [] });
   const defaultFolderId = folders.some((f) => f.id === folder) ? folder : "";

@@ -29,6 +29,10 @@ export const API_ERROR_MESSAGES = {
   "media.noFile": "Chưa chọn ảnh.",
   "media.unsupportedType": '"{name}" không phải ảnh được hỗ trợ.',
   "media.tooLarge": '"{name}" lớn hơn {maxMb}MB.',
+  "shares.notFound": "Không tìm thấy link chia sẻ.",
+  "shares.invalidExpiry": "Hạn dùng phải ở tương lai và không quá {maxDays} ngày.",
+  "shares.unavailable": "Link đã hết hạn hoặc không còn hiệu lực.",
+  "shares.publicTarget": "Nội dung này đã công khai — hãy gửi link thường, không cần link chia sẻ.",
   "client.requestFailed": "Yêu cầu thất bại ({status}).",
 } as const;
 

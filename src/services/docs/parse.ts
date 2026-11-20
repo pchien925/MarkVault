@@ -13,6 +13,14 @@ function toTags(value: unknown): string[] {
   return normaliseTags(raw.map(String));
 }
 
+/**
+ * gray-matter `eval`s `---js` / `---javascript` frontmatter, which would run
+ * an uploaded file's code on the server on every view. Read it as empty
+ * instead. Both keys: gray-matter looks up the name as written before its alias.
+ */
+const noScript = { parse: () => ({}) };
+const MATTER_OPTIONS = { engines: { js: noScript, javascript: noScript } };
+
 export function normaliseTags(tags: string[]): string[] {
   return [...new Set(tags.map((t) => t.trim().toLowerCase()).filter(Boolean))].slice(0, 20);
 }
@@ -21,7 +29,7 @@ export function parseMarkdown(content: string): ParsedMarkdown {
   let data: Record<string, unknown> = {};
   let body = content;
   try {
-    const parsed = matter(content);
+    const parsed = matter(content, MATTER_OPTIONS);
     data = parsed.data;
     body = parsed.content;
   } catch {

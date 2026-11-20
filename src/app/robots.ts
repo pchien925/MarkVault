@@ -13,7 +13,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
       userAgent: "*",
       // Images stay crawlable so link previews and image search can use them.
       allow: ["/", "/api/media/"],
-      disallow: ["/admin", "/api/"],
+      disallow: ["/admin", "/api/", "/s/"],
     },
     sitemap: seo.sitemapEnabled ? `${env.SITE_URL}/sitemap.xml` : undefined,
   };

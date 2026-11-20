@@ -7,6 +7,8 @@ import { api } from "@/lib/http";
 import type { FolderView } from "@/services/folders/types";
 import { ConfirmButton } from "./ConfirmButton";
 import { FolderDialog } from "./FolderDialog";
+import { isSubtreePublic } from "@/services/folders/tree";
+import { ShareButton } from "./ShareLinks";
 import { AccessIcon, accessTitle, folderDepth } from "./folder-access";
 import { PageHeader } from "./PageHeader";
 import { useDocs, useFolders, useInvalidateLibrary } from "./queries";
@@ -45,6 +47,7 @@ export function FoldersManager() {
   }
 
   const count = (id: string) => docs.data.filter((d) => d.folderId === id).length;
+  const privateIds = new Set(folders.data.filter((f) => f.isPrivate).map((f) => f.id));
 
   return (
     <>
@@ -78,6 +81,15 @@ export function FoldersManager() {
                   <Button variant="ghost" size="iconSm" onClick={() => setDialog({ kind: "create", parentId: f.id })} aria-label={`Thêm thư mục con trong ${f.name}`} title="Thêm thư mục con">
                     <Plus />
                   </Button>
+                  <ShareButton
+                    target={{
+                      kind: "folder",
+                      id: f.id,
+                      title: f.name,
+                      publicPath: isSubtreePublic(folders.data, f.id, (id) => privateIds.has(id)) ? `/f/${f.path}` : undefined,
+                    }}
+                    iconOnly
+                  />
                   <Button variant="ghost" size="iconSm" onClick={() => setDialog({ kind: "edit", folder: f })} aria-label={`Sửa ${f.name}`} title="Sửa">
                     <Pencil />
                   </Button>

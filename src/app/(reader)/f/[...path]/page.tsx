@@ -5,10 +5,12 @@ import { Upload } from "lucide-react";
 import { Breadcrumbs } from "@/components/docs/Breadcrumbs";
 import { DocList } from "@/components/docs/DocList";
 import { FolderGrid } from "@/components/docs/FolderGrid";
+import { ShareButton } from "@/components/admin/ShareLinks";
 import { RelockButton, UnlockPanel } from "@/components/docs/UnlockPanel";
 import { Button } from "@/components/ui/button";
 import { siblings } from "@/services/docs/order";
 import { findFolderByPath, folderChain } from "@/services/folders/folders.store";
+import { isSubtreePublic } from "@/services/folders/tree";
 import { loadLibrary } from "@/services/library";
 
 type Props = { params: Promise<{ path: string[] }> };
@@ -80,6 +82,18 @@ export default async function FolderPage({ params }: Props) {
           )}
           <span className="ml-auto flex gap-2">
             {policy.isPrivate && !library.ctx.isAdmin && <RelockButton folderId={policy.folderId} />}
+            {library.ctx.isAdmin && (
+              <ShareButton
+                target={{
+                  kind: "folder",
+                  id: folder.id,
+                  title: folder.name,
+                  publicPath: isSubtreePublic(library.folders, folder.id, (id) => library.access.policyOf(id).isPrivate)
+                    ? `/f/${view.path}`
+                    : undefined,
+                }}
+              />
+            )}
             {library.ctx.isAdmin && (
               <Button size="sm" asChild>
                 <Link href={`/admin/docs?folder=${folder.id}`}>

@@ -5,6 +5,7 @@ import { parseJsonBody } from "@/lib/validation";
 import { hasDocsInFolder } from "@/services/docs/docs.store";
 import { deleteFolder, updateFolder } from "@/services/folders/folders.store";
 import { updateFolderSchema } from "@/services/folders/schema";
+import { deleteSharesFor } from "@/services/shares/shares.store";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -23,7 +24,9 @@ export async function DELETE(_req: Request, { params }: Ctx) {
   const denied = await requireAdmin();
   if (denied) return denied;
   try {
-    await deleteFolder((await params).id, hasDocsInFolder);
+    const { id } = await params;
+    await deleteFolder(id, hasDocsInFolder);
+    await deleteSharesFor({ kind: "folder", targetId: id });
     return NextResponse.json({ data: { ok: true } });
   } catch (error) {
     return errorResponse(error);

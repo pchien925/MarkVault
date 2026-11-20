@@ -1,6 +1,7 @@
 import "server-only";
 import { scryptSync } from "node:crypto";
 import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { env } from "@/config/env";
 import {
   addGrant,
@@ -67,6 +68,16 @@ export async function isAdmin(): Promise<boolean> {
   const token = (await cookies()).get(ADMIN_COOKIE)?.value;
   const session = token ? await getSession(token, "admin") : null;
   return !!session?.secretTag && timingSafeEqualString(session.secretTag, adminSecretTag());
+}
+
+/**
+ * First line of every admin page. The `(panel)` layout's check is not enough:
+ * a layout does not stop its pages from rendering into the RSC payload, so a
+ * request with any `mr_admin` cookie (which is all `proxy.ts` looks for)
+ * would get the page's data alongside the redirect.
+ */
+export async function requireAdminPage(): Promise<void> {
+  if (!(await isAdmin())) redirect("/admin/login");
 }
 
 /** What the current visitor may read: everything (admin) or what they unlocked. */

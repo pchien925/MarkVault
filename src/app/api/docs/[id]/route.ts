@@ -6,6 +6,7 @@ import { deleteDoc, getDoc, readDocContent, updateDoc } from "@/services/docs/do
 import { updateDocSchema } from "@/services/docs/schema";
 import { getFolder } from "@/services/folders/folders.store";
 import { loadLibrary } from "@/services/library";
+import { deleteSharesFor } from "@/services/shares/shares.store";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -37,6 +38,7 @@ export async function DELETE(_req: Request, { params }: Ctx) {
     const { id } = await params;
     if (!(await getDoc(id))) throw new CodedError("docs.notFound", 404);
     await deleteDoc(id);
+    await deleteSharesFor({ kind: "doc", targetId: id });
     return NextResponse.json({ data: { ok: true } });
   } catch (error) {
     return errorResponse(error);

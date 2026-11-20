@@ -1,4 +1,4 @@
-import ReactMarkdown, { type Components } from "react-markdown";
+import ReactMarkdown, { defaultUrlTransform, type Components } from "react-markdown";
 import rehypeAutolinkHeadings from "rehype-autolink-headings";
 import rehypeHighlight from "rehype-highlight";
 import rehypeSlug from "rehype-slug";
@@ -67,7 +67,16 @@ const components: Components = {
   },
 };
 
-export function MarkdownView({ content, className }: { content: string; className?: string }) {
+const MEDIA_PREFIX = "/api/media/";
+
+/**
+ * `mediaBase` re-points uploaded images (`/api/media/<name>`) at another
+ * route — the share page serves them through the link's own token.
+ */
+export function MarkdownView({ content, className, mediaBase }: { content: string; className?: string; mediaBase?: string }) {
+  const urlTransform = mediaBase
+    ? (url: string) => defaultUrlTransform(url.startsWith(MEDIA_PREFIX) ? mediaBase + url.slice(MEDIA_PREFIX.length) : url)
+    : undefined;
   return (
     <div className={cn("markdown-body prose prose-base max-w-none sm:prose-lg dark:prose-invert", className)}>
       <ReactMarkdown
@@ -85,6 +94,7 @@ export function MarkdownView({ content, className }: { content: string; classNam
           [rehypeHighlight, { detect: false }],
         ]}
         components={components}
+        urlTransform={urlTransform}
       >
         {content}
       </ReactMarkdown>

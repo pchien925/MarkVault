@@ -506,7 +506,7 @@ nano scripts/deploy/deploy.env      # hoặc mở bằng VS Code
 ```
 Script làm lần lượt:
 1. `build.sh`: `npm run build` → gom `.next/standalone`, `.next/static`, `public/`, `ecosystem.config.cjs` vào `deploy-pkg/` → nén `deploy-pkg.tar.gz` (bỏ mọi `.env*` và `.data` local).
-2. `scp` gói lên `/tmp/<app>-<timestamp>.tar.gz` trên VPS.
+2. `scp` gói lên `<APP_DIR>/.incoming-<timestamp>.tar.gz` trên VPS (thư mục của user deploy, không dùng `/tmp` vì user khác trên VPS cũng ghi được vào đó). File này bị xoá sau khi giải nén, kể cả khi deploy lỗi.
 3. Đọc `PORT` trong `shared/.env`, giải nén vào `releases/<timestamp>`, trỏ `current` sang bản mới, `pm2 delete <app>` + `pm2 start` + `pm2 save` (app đó downtime vài giây, **các app khác không bị ảnh hưởng**).
 4. Chờ app trả lời ở `127.0.0.1:<PORT>`; nếu không lên thì in 40 dòng log cuối và báo lỗi.
 5. Giữ lại `KEEP_RELEASES` bản gần nhất của app đó, xoá bản cũ hơn.
@@ -577,7 +577,7 @@ Khôi phục: copy file lên VPS rồi `tar -xzf ... -C /var/www/markvault/share
 | Site báo **502 Bad Gateway** | App chưa chạy hoặc crash: `pm2 logs <app>`. Hoặc `proxy_pass` trong nginx khác `PORT` trong `shared/.env`. Với MarkVault hay gặp: thiếu/sai `ADMIN_PASSWORD` (< 8 ký tự). |
 | `EADDRINUSE` trong log | Trùng cổng với app khác. Kiểm tra `/var/www/PORTS.md` và `sudo ss -ltnp`. |
 | `add PORT=<free port> to .../shared/.env` | Thiếu dòng `PORT=` (B3). |
-| `deploy.sh` báo `grep: /var/www/<app>/shared/.env: Permission denied` | File `.env` (hoặc cả thư mục app) được tạo bằng `sudo` nên thuộc `root`, mà quyền `600` chỉ cho chủ file đọc. User deploy (và PM2) không đọc được. Sửa trên VPS: `sudo chown -R deploy:deploy /var/www/<app>` (thay `deploy` bằng user của bạn), `chmod 600 /var/www/<app>/shared/.env`, rồi `./scripts/deploy/deploy.sh --skip-build`. Xoá file tạm còn sót: `rm -f /tmp/<app>-*.tar.gz`. |
+| `deploy.sh` báo `grep: /var/www/<app>/shared/.env: Permission denied` | File `.env` (hoặc cả thư mục app) được tạo bằng `sudo` nên thuộc `root`, mà quyền `600` chỉ cho chủ file đọc. User deploy (và PM2) không đọc được. Sửa trên VPS: `sudo chown -R deploy:deploy /var/www/<app>` (thay `deploy` bằng user của bạn), `chmod 600 /var/www/<app>/shared/.env`, rồi `./scripts/deploy/deploy.sh --skip-build`. Xoá file tạm còn sót (nếu có): `rm -f /var/www/<app>/.incoming-*.tar.gz`. |
 | `shared/.env missing` | Chưa làm B3 cho app này, hoặc `APP_DIR` trong `deploy.env` sai. |
 | Đăng nhập admin MarkVault xong vẫn bị đẩy về trang login | Đang vào bằng `http://` hoặc IP. Phải dùng `https://domain`. |
 | Đăng nhập báo **429** ngay cả khi gõ đúng | Vượt giới hạn nginx (10 lần/phút/IP, zone `auth`). Đợi 1 phút. Có thể tăng `rate` hoặc `burst` ở A3b/B5. |

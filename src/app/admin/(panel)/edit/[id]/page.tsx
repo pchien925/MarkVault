@@ -1,11 +1,13 @@
 import { notFound } from "next/navigation";
 import { Editor } from "@/components/admin/Editor";
+import { requireAdminPage } from "@/lib/auth";
 import { getDoc, readDocContent } from "@/services/docs/docs.store";
 import { listFolders, toFolderViews } from "@/services/folders/folders.store";
 
 type Props = { params: Promise<{ id: string }> };
 
 export default async function EditDocPage({ params }: Props) {
+  await requireAdminPage();
   const { id } = await params;
   const doc = await getDoc(id);
   if (!doc) notFound();

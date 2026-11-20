@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { ChevronRight, Home } from "lucide-react";
 
-export function Breadcrumbs({ items }: { items: { label: string; href?: string }[] }) {
+/** `home` is where the leading icon points: the site root, or a share link's own root. */
+export function Breadcrumbs({ items, home = "/" }: { items: { label: string; href?: string }[]; home?: string }) {
   return (
     <nav aria-label="Đường dẫn" className="flex min-w-0 flex-wrap items-center gap-1 text-sm text-muted-foreground">
-      <Link href="/" className="inline-flex items-center hover:text-foreground" aria-label="Trang chủ">
+      <Link href={home} className="inline-flex items-center hover:text-foreground" aria-label="Trang chủ">
         <Home className="size-4" />
       </Link>
       {items.map((item, i) => (

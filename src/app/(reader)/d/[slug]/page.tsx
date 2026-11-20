@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Pencil } from "lucide-react";
+import { ShareButton } from "@/components/admin/ShareLinks";
 import { Breadcrumbs } from "@/components/docs/Breadcrumbs";
 import { DocPager } from "@/components/docs/DocPager";
 import { formatDate } from "@/components/docs/DocList";
@@ -90,6 +91,11 @@ export default async function DocPage({ params }: Props) {
             ))}
             <span className="ml-auto flex items-center gap-2">
               {policy.isPrivate && !library.ctx.isAdmin && <RelockButton folderId={policy.folderId} />}
+              {library.ctx.isAdmin && (
+                <ShareButton
+                  target={{ kind: "doc", id: doc.id, title: doc.title, publicPath: policy.isPrivate ? undefined : `/d/${doc.slug}` }}
+                />
+              )}
               {library.ctx.isAdmin && (
                 <Button variant="outline" size="sm" asChild>
                   <Link href={`/admin/edit/${doc.id}`}>

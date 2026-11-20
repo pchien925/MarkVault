@@ -6,8 +6,10 @@ import { isAdmin } from "@/lib/auth";
 export const metadata: Metadata = { title: "Quản lý", robots: { index: false } };
 
 /**
- * `proxy.ts` only checks that the cookie exists; this is where the token is
- * actually validated (an expired or revoked one lands back on the login page).
+ * `proxy.ts` only checks that the cookie exists. This check sends a full page
+ * load with an expired or revoked token back to the login page, but it does
+ * not protect the pages: a layout does not stop them rendering into the RSC
+ * payload. Every page calls `requireAdminPage()` itself.
  */
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   if (!(await isAdmin())) redirect("/admin/login");

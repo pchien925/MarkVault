@@ -27,13 +27,17 @@ fi
 RELEASE="$(date +%Y%m%d%H%M%S)"
 
 log "Uploading to $VPS_USER@$VPS_HOST"
-scp "${SCP_OPTS[@]}" deploy-pkg.tar.gz "$VPS_USER@$VPS_HOST:/tmp/$APP_NAME-$RELEASE.tar.gz"
+# Into the app folder, not /tmp: only the deploy user can write there, so no
+# other account on the VPS can plant or swap the package before it is unpacked.
+scp "${SCP_OPTS[@]}" deploy-pkg.tar.gz "$VPS_USER@$VPS_HOST:$APP_DIR/.incoming-$RELEASE.tar.gz"
 
 log "Activating release $RELEASE"
 remote bash -s -- "$APP_DIR" "$APP_NAME" "$RELEASE" "$KEEP_RELEASES" <<'REMOTE'
 set -euo pipefail
 APP_DIR="$1"; APP_NAME="$2"; RELEASE="$3"; KEEP="$4"
-TARBALL="/tmp/$APP_NAME-$RELEASE.tar.gz"
+TARBALL="$APP_DIR/.incoming-$RELEASE.tar.gz"
+# Removed on every exit, failed deploys included.
+trap 'rm -f "$TARBALL"' EXIT
 
 [[ -f "$APP_DIR/shared/.env" ]] || { echo "ERROR: $APP_DIR/shared/.env missing (see docs/deploy-vps.md)" >&2; exit 1; }
 # Each app on the VPS has its own port, set in its shared/.env.
@@ -43,7 +47,6 @@ mkdir -p "$APP_DIR/releases/$RELEASE" "$APP_DIR/shared/data"
 # Sessions and password hashes live here: owner only.
 chmod 700 "$APP_DIR/shared" "$APP_DIR/shared/data"
 tar -xzf "$TARBALL" -C "$APP_DIR/releases/$RELEASE"
-rm -f "$TARBALL"
 
 ln -sfn "$APP_DIR/releases/$RELEASE" "$APP_DIR/current"
 

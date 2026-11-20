@@ -20,11 +20,14 @@ export function DocList({
   folders,
   showFolder = false,
   empty = "Chưa có tài liệu nào.",
+  basePath = "/d",
 }: {
   docs: DocRecord[];
   folders?: FolderView[];
   showFolder?: boolean;
   empty?: string;
+  /** Where doc links point: `<basePath>/<slug>`. */
+  basePath?: string;
 }) {
   if (docs.length === 0) {
     return <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">{empty}</p>;
@@ -36,7 +39,7 @@ export function DocList({
       {docs.map((doc) => (
         <li key={doc.id}>
           <Link
-            href={`/d/${doc.slug}`}
+            href={`${basePath}/${doc.slug}`}
             className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-muted/60 active:bg-muted"
           >
             <FileText className="mt-0.5 size-5 shrink-0 text-muted-foreground" />

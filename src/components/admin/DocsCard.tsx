@@ -13,6 +13,7 @@ import type { FolderView } from "@/services/folders/types";
 import { ConfirmButton } from "./ConfirmButton";
 import { FolderSelect } from "./FolderSelect";
 import { useInvalidateLibrary } from "./queries";
+import { ShareButton } from "./ShareLinks";
 import { TagSelect } from "./TagSelect";
 
 function MoveDialog({ doc, folders, onClose }: { doc: DocRecord; folders: FolderView[]; onClose: () => void }) {
@@ -167,6 +168,7 @@ export function DocsCard({
   const [checked, setChecked] = useState<Set<string>>(() => new Set());
   const [bulkEditing, setBulkEditing] = useState(false);
   const folderName = new Map(folders.map((f) => [f.id, f.name]));
+  const privateFolders = new Set(folders.filter((f) => f.isPrivate).map((f) => f.id));
 
   const needle = foldDiacritics(nameFilter.trim().toLowerCase());
   const filtering = !!needle || tagFilter.length > 0;
@@ -287,6 +289,15 @@ export function DocsCard({
                       <Pencil />
                     </Link>
                   </Button>
+                  <ShareButton
+                    target={{
+                      kind: "doc",
+                      id: doc.id,
+                      title: doc.title,
+                      publicPath: doc.folderId && privateFolders.has(doc.folderId) ? undefined : `/d/${doc.slug}`,
+                    }}
+                    iconOnly
+                  />
                   <Button variant="ghost" size="iconSm" onClick={() => setMoving(doc)} aria-label="Đổi thư mục / tag" title="Đổi thư mục / tag">
                     <FolderInput />
                   </Button>

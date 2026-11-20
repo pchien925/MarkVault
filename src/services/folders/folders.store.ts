@@ -113,9 +113,12 @@ export function deleteFolder(id: string, hasDocs: (folderId: string) => Promise<
   });
 }
 
-/** The folder a `/f/a/b` URL names, walking slugs from the root. */
-export function findFolderByPath(folders: FolderRecord[], slugs: string[]): FolderRecord | null {
-  let parentId: string | null = null;
+/**
+ * The folder a `/f/a/b` URL names, walking slugs from the root — or from
+ * `fromId`, so a path that starts there can never name a folder outside it.
+ */
+export function findFolderByPath(folders: FolderRecord[], slugs: string[], fromId: string | null = null): FolderRecord | null {
+  let parentId: string | null = fromId;
   let found: FolderRecord | null = null;
   for (const slug of slugs) {
     found = folders.find((f) => f.parentId === parentId && f.slug === slug) ?? null;
