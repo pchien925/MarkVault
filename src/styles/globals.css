@@ -366,3 +366,73 @@ html[data-font="2"] .reader-font > .markdown-body {
   color: #ffdcd7;
   background: #67060c;
 }
+
+/* ---------- Print / "Xuất PDF" ----------
+   Page chrome hides itself with `print:hidden`; `PrintButton` (ReaderControls)
+   switches to the light theme and sets the tab title as the PDF file name. */
+
+@page {
+  size: A4;
+  margin: 16mm 14mm;
+}
+
+@media print {
+  html {
+    scrollbar-gutter: auto;
+  }
+  body {
+    background: white;
+    padding: 0;
+  }
+  [data-sonner-toaster] {
+    display: none !important;
+  }
+  /* A fixed size reads well on paper, whatever the reader chose on screen. */
+  .reader-font > .markdown-body {
+    font-size: 11pt !important;
+  }
+  .markdown-body {
+    max-width: none;
+  }
+  .markdown-body .heading-anchor,
+  .markdown-body .code-copy {
+    display: none;
+  }
+  /* Keep backgrounds of code, callouts and table heads; browsers drop them by default. */
+  .markdown-body pre,
+  .markdown-body .callout,
+  .markdown-body .table-wrap thead,
+  .markdown-body :where(code):not(:where(pre *)) {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  /* Nothing scrolls on paper: wrap long code lines and squeeze wide tables. */
+  .markdown-body pre {
+    overflow: visible;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .markdown-body .table-wrap {
+    overflow: visible;
+  }
+  .markdown-body .table-wrap table {
+    font-size: 0.85em;
+  }
+  .markdown-body .table-wrap :where(th, td) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  /* Page breaks: no heading stranded at a page bottom, no block cut in half when it fits. */
+  .markdown-body :where(h1, h2, h3, h4) {
+    break-after: avoid;
+  }
+  .markdown-body :where(pre, blockquote, .callout, img, tr) {
+    break-inside: avoid;
+  }
+  .markdown-body thead {
+    display: table-header-group;
+  }
+  .markdown-body img {
+    max-height: 240mm;
+  }
+}

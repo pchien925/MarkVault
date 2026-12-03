@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { ArrowUp, AArrowDown, AArrowUp } from "lucide-react";
+import { ArrowUp, AArrowDown, AArrowUp, FileDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { useUiStore } from "@/stores/ui.store";
@@ -28,6 +28,85 @@ export function FontSizeButtons() {
   );
 }
 
+/**
+ * Readies the page for printing and returns the undo: the tab title becomes the
+ * doc title (browsers suggest it as the PDF file name), the theme turns light
+ * whatever the reader chose, and collapsed `<details>` open. Print layout
+ * itself is `@media print` in `globals.css`.
+ */
+export function preparePrint(title: string): () => void {
+  const root = document.documentElement;
+  const prev = { title: document.title, dark: root.classList.contains("dark"), theme: root.dataset.theme };
+  const closed = Array.from(document.querySelectorAll<HTMLDetailsElement>(".markdown-body details:not([open])"));
+
+  document.title = title;
+  root.classList.remove("dark");
+  delete root.dataset.theme;
+  closed.forEach((d) => (d.open = true));
+
+  return () => {
+    document.title = prev.title;
+    root.classList.toggle("dark", prev.dark);
+    if (prev.theme) root.dataset.theme = prev.theme;
+    closed.forEach((d) => (d.open = false));
+  };
+}
+
+/** Lazy images below the fold would print blank: load them all first, waiting at most `timeoutMs`. */
+async function loadAllImages(timeoutMs = 3000) {
+  const images = Array.from(document.querySelectorAll<HTMLImageElement>(".markdown-body img"));
+  images.forEach((img) => (img.loading = "eager"));
+  const loaded = Promise.all(images.map((img) => img.decode().catch(() => undefined)));
+  await Promise.race([loaded, new Promise((r) => setTimeout(r, timeoutMs))]);
+}
+
+/** "Xuất PDF": the browser's print dialog, where "Save as PDF" makes the file. Also readies Ctrl+P on this page. */
+export function PrintButton({ title }: { title: string }) {
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let undo: (() => void) | null = null;
+    const before = () => {
+      undo ??= preparePrint(title);
+    };
+    const after = () => {
+      undo?.();
+      undo = null;
+    };
+    window.addEventListener("beforeprint", before);
+    window.addEventListener("afterprint", after);
+    return () => {
+      window.removeEventListener("beforeprint", before);
+      window.removeEventListener("afterprint", after);
+      after();
+    };
+  }, [title]);
+
+  const onClick = async () => {
+    setBusy(true);
+    try {
+      await loadAllImages();
+    } finally {
+      setBusy(false);
+    }
+    window.print();
+  };
+
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      className="pointer-coarse:h-11"
+      onClick={onClick}
+      disabled={busy}
+      aria-label="Xuất PDF"
+      title="Xuất PDF (chọn “Lưu dưới dạng PDF” trong hộp thoại in)"
+    >
+      <FileDown /> <span className="hidden sm:inline">PDF</span>
+    </Button>
+  );
+}
+
 /** Thin bar on the top edge showing how far the page has been scrolled. */
 export function ReadingProgress() {
   const [progress, setProgress] = useState(0);
@@ -51,7 +130,7 @@ export function ReadingProgress() {
     };
   }, []);
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-header h-0.5">
+    <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-header h-0.5 print:hidden">
       <div className="h-full origin-left bg-primary" style={{ transform: `scaleX(${progress})` }} />
     </div>
   );

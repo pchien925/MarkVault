@@ -11,7 +11,7 @@ import { RelockButton, UnlockPanel } from "@/components/docs/UnlockPanel";
 import { extractHeadings } from "@/components/markdown/headings";
 import { ImageLightbox } from "@/components/markdown/ImageLightbox";
 import { MarkdownView } from "@/components/markdown/MarkdownView";
-import { BackToTop, FontSizeButtons, ReaderFont, ReadingProgress } from "@/components/markdown/ReaderControls";
+import { BackToTop, FontSizeButtons, PrintButton, ReaderFont, ReadingProgress } from "@/components/markdown/ReaderControls";
 import { TocButton, TocSidebar } from "@/components/markdown/Toc";
 import { Button } from "@/components/ui/button";
 import { formatRelative, readingMinutes } from "@/lib/reading";
@@ -70,10 +70,10 @@ export default async function DocPage({ params }: Props) {
   }));
 
   return (
-    <div className="flex gap-10 px-4 py-6 sm:px-6 lg:px-10">
+    <div className="flex gap-10 px-4 py-6 sm:px-6 lg:px-10 print:block print:p-0">
       <ReadingProgress />
       <TrackVisit slug={doc.slug} />
-      <article className="mx-auto w-full min-w-0 max-w-3xl">
+      <article className="mx-auto w-full min-w-0 max-w-3xl print:max-w-none">
         <div className="mb-6 space-y-3 border-b pb-4">
           <Breadcrumbs items={[...crumbs, { label: doc.title }]} />
           {!hasOwnTitle && <h1 className="text-2xl font-bold leading-tight sm:text-3xl">{doc.title}</h1>}
@@ -81,7 +81,8 @@ export default async function DocPage({ params }: Props) {
             <span>
               ~{readingMinutes(body)} phút đọc · cập nhật{" "}
               <time dateTime={doc.updatedAt} title={formatDate(doc.updatedAt)}>
-                {formatRelative(doc.updatedAt)}
+                <span className="print:hidden">{formatRelative(doc.updatedAt)}</span>
+                <span className="hidden print:inline">{formatDate(doc.updatedAt)}</span>
               </time>
             </span>
             {doc.tags.map((t) => (
@@ -89,7 +90,7 @@ export default async function DocPage({ params }: Props) {
                 #{t}
               </Link>
             ))}
-            <span className="ml-auto flex items-center gap-2">
+            <span className="ml-auto flex items-center gap-2 print:hidden">
               {policy.isPrivate && !library.ctx.isAdmin && <RelockButton folderId={policy.folderId} />}
               {library.ctx.isAdmin && (
                 <ShareButton
@@ -104,6 +105,7 @@ export default async function DocPage({ params }: Props) {
                 </Button>
               )}
               <FavoriteButton slug={doc.slug} />
+              <PrintButton title={doc.title} />
               <FontSizeButtons />
             </span>
           </div>
@@ -115,10 +117,10 @@ export default async function DocPage({ params }: Props) {
         </ImageLightbox>
         <DocPager prev={prev} next={next} />
       </article>
-      <aside className="hidden w-60 shrink-0 xl:block">
+      <aside className="hidden w-60 shrink-0 xl:block print:hidden">
         <TocSidebar headings={headings} />
       </aside>
-      <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-fab flex flex-col items-end gap-2 xl:hidden">
+      <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-fab flex flex-col items-end gap-2 xl:hidden print:hidden">
         <BackToTop />
         <TocButton headings={headings} />
       </div>

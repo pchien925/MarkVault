@@ -7,7 +7,7 @@ import type { DocRecord } from "@/services/docs/types";
 export function DocPager({ prev, next, basePath = "/d" }: { prev?: DocRecord; next?: DocRecord; basePath?: string }) {
   if (!prev && !next) return null;
   return (
-    <nav aria-label="Bài trong cùng thư mục" className="mt-12 grid gap-3 border-t pt-6 sm:grid-cols-2">
+    <nav aria-label="Bài trong cùng thư mục" className="mt-12 grid gap-3 border-t pt-6 sm:grid-cols-2 print:hidden">
       {prev ? <PagerLink doc={prev} dir="prev" basePath={basePath} /> : <span className="hidden sm:block" />}
       {next && <PagerLink doc={next} dir="next" basePath={basePath} />}
     </nav>

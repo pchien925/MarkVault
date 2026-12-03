@@ -9,7 +9,7 @@ import { ShareViewBeacon } from "@/components/docs/ShareViewBeacon";
 import { extractHeadings } from "@/components/markdown/headings";
 import { ImageLightbox } from "@/components/markdown/ImageLightbox";
 import { MarkdownView } from "@/components/markdown/MarkdownView";
-import { BackToTop, FontSizeButtons, ReaderFont, ReadingProgress } from "@/components/markdown/ReaderControls";
+import { BackToTop, FontSizeButtons, PrintButton, ReaderFont, ReadingProgress } from "@/components/markdown/ReaderControls";
 import { TocButton, TocSidebar } from "@/components/markdown/Toc";
 import { Logo } from "@/components/layout/Logo";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
@@ -42,7 +42,7 @@ export function shareMetadata(title: string | null): Metadata {
 
 function ShareHeader({ share }: { share?: ShareRecord }) {
   return (
-    <header className="sticky top-0 z-header border-b bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
+    <header className="sticky top-0 z-header print:hidden border-b bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
       <div className="mx-auto flex h-14 max-w-[90rem] items-center gap-2 px-3 sm:px-4">
         <Link href="/" className="flex items-center gap-2 font-semibold">
           <Logo />
@@ -101,9 +101,9 @@ export async function SharedDoc({ token, share, scope, doc }: { token: string; s
     <div className="min-h-dvh">
       <ShareViewBeacon token={token} />
       <ShareHeader share={share} />
-      <div className="mx-auto flex max-w-[90rem] gap-10 px-4 py-6 sm:px-6 lg:px-10">
+      <div className="mx-auto flex max-w-[90rem] gap-10 px-4 py-6 sm:px-6 lg:px-10 print:block print:p-0">
         <ReadingProgress />
-        <article className="mx-auto w-full min-w-0 max-w-3xl">
+        <article className="mx-auto w-full min-w-0 max-w-3xl print:max-w-none">
           <div className="mb-6 space-y-3 border-b pb-4">
             {inFolder && (
               <Breadcrumbs home={shareBase(token)} items={[...folderCrumbs(token, scope, doc.folderId!, true), { label: doc.title }]} />
@@ -113,10 +113,12 @@ export async function SharedDoc({ token, share, scope, doc }: { token: string; s
               <span>
                 ~{readingMinutes(body)} phút đọc · cập nhật{" "}
                 <time dateTime={doc.updatedAt} title={formatDate(doc.updatedAt)}>
-                  {formatRelative(doc.updatedAt)}
+                  <span className="print:hidden">{formatRelative(doc.updatedAt)}</span>
+                  <span className="hidden print:inline">{formatDate(doc.updatedAt)}</span>
                 </time>
               </span>
-              <span className="ml-auto">
+              <span className="ml-auto flex items-center gap-2 print:hidden">
+                <PrintButton title={doc.title} />
                 <FontSizeButtons />
               </span>
             </div>
@@ -128,10 +130,10 @@ export async function SharedDoc({ token, share, scope, doc }: { token: string; s
           </ImageLightbox>
           <DocPager prev={prev} next={next} basePath={`${shareBase(token)}/d`} />
         </article>
-        <aside className="hidden w-60 shrink-0 xl:block">
+        <aside className="hidden w-60 shrink-0 xl:block print:hidden">
           <TocSidebar headings={headings} />
         </aside>
-        <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-fab flex flex-col items-end gap-2 xl:hidden">
+        <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-fab flex flex-col items-end gap-2 xl:hidden print:hidden">
           <BackToTop />
           <TocButton headings={headings} />
         </div>

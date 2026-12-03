@@ -17,7 +17,7 @@ export default async function ReaderLayout({ children }: { children: React.React
     <div className="min-h-dvh">
       <Header sidebar={sidebar} isAdmin={ctx.isAdmin} />
       <div className="mx-auto flex max-w-[90rem]">
-        <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] w-64 shrink-0 overflow-y-auto border-r lg:block">
+        <aside className="sticky top-14 hidden print:hidden h-[calc(100dvh-3.5rem)] w-64 shrink-0 overflow-y-auto border-r lg:block">
           <Suspense>
             <SidebarNav data={sidebar} />
           </Suspense>
