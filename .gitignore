@@ -2,11 +2,12 @@ node_modules/
 .next/
 out/
 .data/
-.env
-.env.local
+.env*
+!.env.example
 *.tsbuildinfo
 next-env.d.ts
 .playwright-mcp/
 deploy-pkg/
-deploy-pkg.tar.gz
-scripts/deploy/deploy.env
+*.tar.gz
+scripts/deploy/*.env
+*.pem
