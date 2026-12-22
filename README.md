@@ -13,9 +13,9 @@ npm run dev                  # http://localhost:3000, admin at /admin
 
 To open it from a phone on the same Wi-Fi, use the "Network" address that `next dev` prints.
 
-Checks: `npm run check` (lint + typecheck + test). Production: `npm run build`, or use the `Dockerfile` (mount `.data` on a volume).
+Checks: `npm run check` (lint + typecheck + test). Production build: `npm run build`.
 
-Deploy to a VPS with PM2 (build on Windows via Git Bash): see [docs/deploy-vps.md](docs/deploy-vps.md).
+Deploy to a VPS with systemd + Nginx (build on Windows via Git Bash): see [docs/deploy.md](docs/deploy.md). In short: fill `scripts/deploy/deploy.env` from `deploy.env.example`, set up once with `scripts/deploy/setup-server.sh`, then run `scripts/deploy/deploy.sh` after each change.
 
 ## Folder access
 

@@ -38,7 +38,6 @@ if [[ -d public ]]; then
   mkdir -p "$PKG/public"
   cp -R public/. "$PKG/public/"
 fi
-cp scripts/deploy/ecosystem.config.cjs "$PKG/"
 
 # Never ship local secrets or local data: production uses shared/.env and shared/data.
 rm -rf "$PKG"/.env* "$PKG/.data"

@@ -12,11 +12,6 @@ const eslintConfig = [
       "@typescript-eslint/no-unused-vars": ["warn", { ignoreRestSiblings: true, argsIgnorePattern: "^_" }],
     },
   },
-  {
-    // PM2 loads its config with require(), so it has to stay CommonJS.
-    files: ["**/*.cjs"],
-    rules: { "@typescript-eslint/no-require-imports": "off" },
-  },
   { ignores: [".next/**", "node_modules/**", ".data/**", "next-env.d.ts", "deploy-pkg/**"] },
 ];
 

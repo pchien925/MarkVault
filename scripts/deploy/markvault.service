@@ -1,0 +1,31 @@
+# systemd unit for MarkVault. Kept in the repo for reference: it is NOT in the
+# deploy package. Installed (and re-installed after an edit) from the local
+# machine by ./scripts/deploy/setup-server.sh (docs/deploy.md).
+# The unit name must be the app folder name (/var/www/markvault): deploy.sh restarts it by that name.
+[Unit]
+Description=MarkVault
+After=network.target
+
+[Service]
+Type=simple
+User=deploy
+Group=deploy
+# `current` is a symlink to the active release: a restart always runs the newest one.
+WorkingDirectory=/var/www/markvault/current
+# System Node (check with `which node`). --max-old-space-size caps the JS heap (1 GB VPS).
+# PORT and secrets come from shared/.env (--env-file never overrides variables set below).
+ExecStart=/usr/bin/node --max-old-space-size=192 --env-file=/var/www/markvault/shared/.env server.js
+Environment=NODE_ENV=production
+# Only nginx talks to the app.
+Environment=HOSTNAME=127.0.0.1
+# Data is stored in JSON files held in RAM: one process only, never a second instance.
+Restart=always
+RestartSec=3
+# Sized for 1 GB RAM + 2 GB swap shared with LaTeX Studio: over MemoryHigh the
+# excess goes to swap first, leaving RAM for LaTeX compiles.
+MemoryHigh=250M
+MemoryMax=400M
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
