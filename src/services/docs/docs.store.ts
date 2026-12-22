@@ -3,10 +3,10 @@ import { randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
 import { CodedError } from "@/lib/apiError";
 import { dataPath } from "@/lib/data-dir";
-import { assertDemoRoom } from "@/lib/demo";
+import { assertDemoRenderable, assertDemoRoom } from "@/lib/demo";
 import { readJson, serialised, writeFileAtomic, writeJson } from "@/lib/json-store";
 import { slugify, uniqueSlug } from "@/lib/slug";
-import { deleteMediaFiles, referencedMedia, relinkMedia } from "../media/media.store";
+import { deleteMediaFiles, listMedia, referencedMedia, relinkMedia } from "../media/media.store";
 import { ensureTags, normaliseTagName } from "../tags/tags.store";
 import { normaliseTags, parseMarkdown, titleFromFilename } from "./parse";
 import type { DocRecord } from "./types";
@@ -62,6 +62,7 @@ export interface CreateDocInput {
 
 export function createDoc(input: CreateDocInput): Promise<DocRecord> {
   return mutate(async (docs) => {
+    assertDemoRenderable(input.content);
     assertDemoRoom("docs", docs.length + 1);
     assertDemoRoom("docBytes", totalSize(docs) + Buffer.byteLength(input.content));
     const parsed = parseMarkdown(input.content);
@@ -100,6 +101,7 @@ export function updateDoc(id: string, patch: UpdateDocInput): Promise<DocRecord>
     if (!doc) throw new CodedError("docs.notFound", 404);
 
     if (patch.content !== undefined) {
+      assertDemoRenderable(patch.content);
       assertDemoRoom("docBytes", totalSize(docs) - doc.size + Buffer.byteLength(patch.content));
       await writeFileAtomic(docFile(id), patch.content);
       doc.size = Buffer.byteLength(patch.content);
@@ -182,4 +184,16 @@ export async function mediaUsedBy(docs: DocRecord[]): Promise<Set<string>> {
   const used = new Set<string>();
   for (const doc of docs) for (const n of referencedMedia(await readDocContent(doc.id))) used.add(n);
   return used;
+}
+
+/** Deletes images uploaded before `before` that no doc points at. In the docs queue, so none can be saved into a doc meanwhile. */
+export function dropUnusedMedia(before: Date): Promise<number> {
+  return mutate(async (docs) => {
+    const old = (await listMedia()).filter((m) => new Date(m.createdAt) < before);
+    if (old.length === 0) return 0;
+    const used = await mediaUsedBy(docs);
+    const names = old.map((m) => m.name).filter((n) => !used.has(n));
+    await deleteMediaFiles(names);
+    return names.length;
+  });
 }

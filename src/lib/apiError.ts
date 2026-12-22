@@ -34,6 +34,9 @@ export const API_ERROR_MESSAGES = {
   "shares.unavailable": "Link đã hết hạn hoặc không còn hiệu lực.",
   "shares.publicTarget": "Nội dung này đã công khai — hãy gửi link thường, không cần link chia sẻ.",
   "demo.limit": "Bản demo đã đầy. Hãy xoá bớt, hoặc thử lại sau 4:00 sáng khi dữ liệu được đặt lại.",
+  "demo.docTooLarge": "Bản demo chỉ nhận bài tối đa {maxKb}KB.",
+  "demo.docTooComplex": "Bản demo không nhận bài có đoạn chứa quá nhiều ký hiệu định dạng.",
+  "demo.noSvg": "Bản demo không nhận ảnh SVG.",
   "demo.disabled": "Bản demo không cho sửa mục này.",
   "client.requestFailed": "Yêu cầu thất bại ({status}).",
 } as const;

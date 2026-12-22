@@ -3,9 +3,10 @@ import { promises as fs } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { env, parseEnv } from "@/config/env";
 import { dataPath } from "@/lib/data-dir";
-import { DEMO_LIMITS } from "@/lib/demo";
+import { DEMO_LIMITS, DEMO_MAX_DOC_BYTES } from "@/lib/demo";
 import { writeJson } from "@/lib/json-store";
-import { createDoc, readDocContent, updateDoc } from "@/services/docs/docs.store";
+import { createDoc, listDocs, readDocContent, updateDoc } from "@/services/docs/docs.store";
+import { getSession, saveSession } from "@/lib/session-store";
 import { createFolder } from "@/services/folders/folders.store";
 import { listMedia, saveMedia, type MediaRecord } from "@/services/media/media.store";
 import { getSeoSettings } from "@/services/settings/seo.store";
@@ -44,12 +45,59 @@ describe("demo limits", () => {
   });
 
   it("caps the total size of docs, on create and on edit", async () => {
-    const half = "x".repeat(DEMO_LIMITS.docBytes / 2);
-    const first = await createDoc({ content: half, folderId: null });
-    await createDoc({ content: half, folderId: null });
-    await expect(createDoc({ content: "x", folderId: null })).rejects.toMatchObject({ code: "demo.limit" });
-    await expect(updateDoc(first.id, { content: half + "x" })).rejects.toMatchObject({ code: "demo.limit" });
-    expect(await readDocContent(first.id)).toHaveLength(half.length);
+    const full = "x".repeat(DEMO_MAX_DOC_BYTES);
+    const small = await createDoc({ content: "x", folderId: null });
+    const docs = await listDocs();
+    docs.push({ ...small, id: "seed", slug: "seed", size: DEMO_LIMITS.docBytes - 2 });
+    await writeJson(dataPath("docs.json"), docs);
+    await expect(createDoc({ content: full, folderId: null })).rejects.toMatchObject({ code: "demo.limit" });
+    await expect(updateDoc(small.id, { content: "xxx" })).rejects.toMatchObject({ code: "demo.limit" });
+    expect(await readDocContent(small.id)).toBe("x");
+  });
+
+  it("caps the size of one doc, on create and on edit", async () => {
+    const big = "x".repeat(DEMO_MAX_DOC_BYTES + 1);
+    await expect(createDoc({ content: big, folderId: null })).rejects.toMatchObject({ code: "demo.docTooLarge", status: 413 });
+    const doc = await createDoc({ content: "x", folderId: null });
+    await expect(updateDoc(doc.id, { content: big })).rejects.toMatchObject({ code: "demo.docTooLarge" });
+    expect(await readDocContent(doc.id)).toBe("x");
+    env.DEMO_MODE = false;
+    await expect(createDoc({ content: big, folderId: null })).resolves.toBeTruthy();
+  });
+
+  it.each([
+    ["one line", "*a ".repeat(3000)],
+    ["many lines", "*a\n".repeat(3000)],
+    ["lines that only look like list items", "a\n" + "    - *a\n".repeat(1500)],
+  ])("refuses a paragraph too dense to parse: %s", async (_name, content) => {
+    await expect(createDoc({ content, folderId: null })).rejects.toMatchObject({ code: "demo.docTooComplex", status: 400 });
+    const doc = await createDoc({ content: "x", folderId: null });
+    await expect(updateDoc(doc.id, { content })).rejects.toMatchObject({ code: "demo.docTooComplex" });
+    env.DEMO_MODE = false;
+    await expect(createDoc({ content, folderId: null })).resolves.toBeTruthy();
+  });
+
+  it("accepts long lists and many formatted paragraphs", async () => {
+    await expect(createDoc({ content: "- **a** `b` [c](d)\n".repeat(900), folderId: null })).resolves.toBeTruthy();
+    await expect(createDoc({ content: "**a** `b` [c](d)\n\n".repeat(900), folderId: null })).resolves.toBeTruthy();
+  });
+
+  it("keeps no oversized metadata once a doc is emptied", async () => {
+    const doc = await createDoc({ content: `# ${"x".repeat(10_000)}`, folderId: null });
+    await updateDoc(doc.id, { content: "" });
+    expect((await fs.stat(dataPath("docs.json"))).size).toBeLessThan(2000);
+  });
+
+  it("keeps the newest sessions once there are too many", async () => {
+    const old = { token: "old", kind: "admin", createdAt: new Date().toISOString(), grants: [] };
+    await writeJson(dataPath("sessions.json"), Array.from({ length: DEMO_LIMITS.sessions }, (_, i) => ({ ...old, token: `old-${i}` })));
+    const token = await saveSession("admin");
+    expect(await getSession("old-0", "admin")).toBeNull();
+    expect(await getSession("old-1", "admin")).not.toBeNull();
+    expect(await getSession(token, "admin")).not.toBeNull();
+    env.DEMO_MODE = false;
+    await saveSession("admin");
+    expect(await getSession("old-1", "admin")).not.toBeNull();
   });
 
   describe("tags", () => {
@@ -121,6 +169,18 @@ describe("demo limits", () => {
     it("never exceeds the image count under concurrent uploads", async () => {
       await seedMedia(DEMO_LIMITS.media - 3, 1);
       await expectRoomFor(3, 8);
+    });
+
+    it("refuses SVG, whose clean-up needs far more memory than the file", async () => {
+      const svg = () => new File(["<svg xmlns='http://www.w3.org/2000/svg'/>"], "a.svg");
+      await expect(saveMedia(svg(), null)).rejects.toMatchObject({ code: "demo.noSvg", status: 400 });
+      env.DEMO_MODE = false;
+      await expect(saveMedia(svg(), null)).resolves.toBeTruthy();
+    });
+
+    it("clips the original file name it keeps", async () => {
+      const record = await saveMedia(new File([new Uint8Array(4)], `${"x".repeat(5000)}.png`), null);
+      expect(record.originalName).toHaveLength(200);
     });
 
     it("never exceeds the total size under concurrent uploads", async () => {

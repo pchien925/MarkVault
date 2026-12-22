@@ -57,12 +57,14 @@ export async function saveMedia(file: File, folderId: string | null): Promise<Me
   if (file.size > env.MAX_UPLOAD_MB * 1024 * 1024) {
     throw new CodedError("media.tooLarge", 413, { name: file.name, maxMb: env.MAX_UPLOAD_MB });
   }
+  // Cleaning an SVG builds a DOM: a 500 KB file already exhausts the demo's heap.
+  if (ext === "svg" && env.DEMO_MODE) throw new CodedError("demo.noSvg", 400);
   // An SVG can carry script; strip it before it ever reaches disk.
   const bytes =
     ext === "svg" ? Buffer.from(sanitizeSvg(await file.text()), "utf8") : Buffer.from(await file.arrayBuffer());
   const record: MediaRecord = {
     name: `${randomUUID()}.${ext}`,
-    originalName: file.name,
+    originalName: file.name.slice(0, 200),
     folderId,
     size: bytes.length,
     createdAt: new Date().toISOString(),

@@ -36,3 +36,30 @@ describe("code blocks", () => {
     expect(md("```\nplain\n```").querySelector(".code-lang")).toBeNull();
   });
 });
+
+describe("documents built to blow up when rendered", () => {
+  it("pads short rows of an ordinary table", () => {
+    expect(md("| a | b |\n|---|---|\n| 1 |").querySelectorAll("td")).toHaveLength(2);
+  });
+  it("does not pad thousands of missing cells", () => {
+    const table = `${"|a".repeat(200)}|\n${"|-".repeat(200)}|\n${"|x|\n".repeat(200)}`;
+    expect(md(table).querySelectorAll("td")).toHaveLength(200);
+  });
+  it("does not repeat a huge link target for every reference", () => {
+    const el = md(`[a]: /${"u".repeat(5000)}\n\n${"[a] ".repeat(100)}`);
+    expect(el.innerHTML.length).toBeLessThan(200_000);
+    expect(el.textContent).toContain("[a]");
+  });
+  it("keeps ordinary reference links", () => {
+    expect(md("[a]: /x\n\n[a] [a]").querySelectorAll('a[href="/x"]')).toHaveLength(2);
+  });
+  it.each([
+    ["quotes", ">".repeat(200) + " end", "blockquote"],
+    ["lists", "+ ".repeat(200) + "end", "li"],
+    ["emphasis", "*".repeat(1000) + "end" + "*".repeat(1000), "strong"],
+  ])("caps nested %s without losing the text", (_name, content, tag) => {
+    const el = md(content);
+    expect(el.querySelectorAll(tag).length).toBeLessThanOrEqual(100);
+    expect(el.textContent).toContain("end");
+  });
+});

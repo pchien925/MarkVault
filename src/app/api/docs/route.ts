@@ -22,8 +22,7 @@ export async function GET(req: Request) {
 
   const q = params.get("q")?.trim();
   if (q) {
-    const entries = await Promise.all(readableDocs.map(async (doc) => ({ doc, content: await readDocContent(doc.id) })));
-    return NextResponse.json({ data: searchDocs(entries, q) });
+    return NextResponse.json({ data: await searchDocs(readableDocs, q, readDocContent) });
   }
 
   let docs = readableDocs;

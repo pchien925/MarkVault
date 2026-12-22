@@ -1,13 +1,14 @@
 // @vitest-environment node
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { env } from "@/config/env";
 import { DEMO_FOLDER_PASSWORD, resetDemoData } from "@/services/demo/seed";
 import { createDoc, listDocs, readDocContent } from "@/services/docs/docs.store";
 import { listFolders } from "@/services/folders/folders.store";
 import { verifyPassword } from "@/services/folders/password";
 import { listShares } from "@/services/shares/shares.store";
+import { register } from "@/instrumentation";
 import { resetDataDir } from "../helpers";
 
 beforeEach(async () => {
@@ -51,5 +52,29 @@ describe("resetDemoData", () => {
     await expect(resetDemoData()).rejects.toThrow(/refuses to wipe/);
     expect((await listDocs()).map((d) => d.title)).toEqual(["Tài liệu thật"]);
     await expect(fs.access(path.join(process.env.DATA_DIR!, ".markvault-demo"))).rejects.toThrow();
+  });
+});
+
+describe("server start", () => {
+  beforeEach(() => vi.stubEnv("NEXT_RUNTIME", "nodejs"));
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it("exits when the reset fails, so systemd tries again", async () => {
+    await createDoc({ content: "# Tài liệu thật", folderId: null });
+    const exit = vi.spyOn(process, "exit").mockImplementation((() => undefined) as never);
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    await register();
+    expect(exit).toHaveBeenCalledWith(1);
+    expect(String(logged.mock.calls[0])).toMatch(/refuses to wipe/);
+  });
+
+  it("never touches the data of a normal site", async () => {
+    env.DEMO_MODE = false;
+    await createDoc({ content: "# Tài liệu thật", folderId: null });
+    await register();
+    expect((await listDocs()).map((d) => d.title)).toEqual(["Tài liệu thật"]);
   });
 });

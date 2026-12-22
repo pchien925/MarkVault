@@ -24,10 +24,10 @@
 | Vấn đề | Quyết định | Lý do |
 |---|---|---|
 | Reset | Seed khi app khởi động, cron restart lúc 4:00 | Không cần script chép dữ liệu; dữ liệu mẫu luôn khớp phiên bản code |
-| Trỏ nhầm `DATA_DIR` vào dữ liệu thật | Từ chối xóa, mọi request trả 500 | Hỏng demo còn hơn mất tài liệu |
+| Trỏ nhầm `DATA_DIR` vào dữ liệu thật | Từ chối xóa, tiến trình thoát (trang trả 502) | Hỏng demo còn hơn mất tài liệu |
 | Dữ liệu dùng chung giữa các khách | Chấp nhận, có cảnh báo ở đầu trang | Lượng khách từ CV thấp |
 | SEO | Xem được, không sửa được; luôn chặn index | Người lạ không đổi được tên trang hay ảnh chia sẻ |
-| Giới hạn | 100 bài / 20 MB, 60 ảnh / 50 MB, 40 thư mục, 100 link, 200 tag | Không ai làm đầy ổ đĩa trước lần reset |
+| Giới hạn | 100 bài / 2 MB (mỗi bài 20 KB), 60 ảnh / 50 MB (không nhận SVG), 40 thư mục, 100 link, 200 tag, 300 phiên | Không ai làm đầy ổ đĩa trước lần reset |
 
 **Hệ quả cần biết:** deploy, crash hay reboot cũng làm demo reset, vì reset gắn với khởi động.
 

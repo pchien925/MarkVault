@@ -58,3 +58,17 @@ export async function resetDemoData(contentDir = path.join(/* turbopackIgnore: t
     label: "Link mẫu",
   });
 }
+
+/**
+ * Resets the demo at server start. A failure ends the process: Next would keep
+ * it running and answer 500 to everything, so systemd would never retry.
+ */
+export async function startDemo(): Promise<void> {
+  try {
+    await resetDemoData();
+    console.info("[demo] sample data restored");
+  } catch (error) {
+    console.error("[demo] reset failed:", error);
+    process.exit(1);
+  }
+}

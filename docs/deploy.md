@@ -317,7 +317,7 @@ cổng, `.env` và mật khẩu riêng. `DEMO_MODE=true` cho mọi người vào
 - **Mỗi lần khởi động là một lần reset**: deploy, rollback, `setup-server.sh`, crash, reboot và cron 4:00 đều xoá sạch `DATA_DIR`
   rồi tạo lại bài mẫu.
 - `DATA_DIR` phải là thư mục riêng của demo, **không bao giờ** là `/var/www/markvault/shared/data`. Không chép dữ liệu hay mật khẩu từ bản chính.
-- Gặp thư mục có dữ liệu mà demo không tạo ra, app từ chối xoá: mọi request trả **500**, log có dòng `DEMO_MODE refuses to wipe ...`,
+- Gặp thư mục có dữ liệu mà demo không tạo ra, app từ chối xoá: tiến trình thoát, systemd thử lại mỗi 3 giây, trang trả **502**, log có dòng `DEMO_MODE refuses to wipe ...`,
   `deploy.sh` báo lỗi. Sửa `DATA_DIR`, đừng tự tạo file đánh dấu cho qua.
 - File `.markvault-demo` trong thư mục dữ liệu nghĩa là "được phép xoá". Đừng dùng lại thư mục đó cho tài liệu thật.
 - Quên `DEPLOY_TARGET=demo` thì lệnh chạy vào **bản chính**.
@@ -495,7 +495,7 @@ Khôi phục: scp file lên, `sudo systemctl stop markvault`, `sudo -u deploy ta
 | `deploy.sh`: `sudo: a password is required` | Thiếu/sai `/etc/sudoers.d/app-markvault`: chạy lại `setup-server.sh` |
 | `deploy.sh`: `$'\r': command not found` | `.sh` bị đổi sang CRLF: `sed -i 's/\r$//' scripts/deploy/*.sh` (repo có `.gitattributes` ép LF) |
 | `setup-server.sh`: `must contain User=deploy` dù file đúng | `.service` bị đổi sang CRLF: `sed -i 's/\r$//' scripts/deploy/*.service` |
-| Demo trả **500**, log `DEMO_MODE refuses to wipe` | `DATA_DIR` của demo trỏ vào thư mục demo không tạo ra: xem [Bản demo](#bản-demo) |
+| Demo trả **502**, log `DEMO_MODE refuses to wipe` | `DATA_DIR` của demo trỏ vào thư mục demo không tạo ra: xem [Bản demo](#bản-demo) |
 | Log `status=203/EXEC` | Sai đường dẫn Node trong `ExecStart`: `which node` |
 | Log `status=200/CHDIR` | Chưa có `current`: deploy lần đầu bằng `deploy.sh` |
 | Đăng nhập admin xong vẫn bị đẩy về trang login | Vào bằng `http://` hoặc IP: cookie `secure` cần `https://domain` |
