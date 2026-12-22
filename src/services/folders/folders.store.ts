@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { dataPath } from "@/lib/data-dir";
 import { CodedError } from "@/lib/apiError";
+import { assertDemoRoom } from "@/lib/demo";
 import { readJson, serialised, writeJson } from "@/lib/json-store";
 import { slugify } from "@/lib/slug";
 import { createAccessChecker, type AccessCtx } from "../access";
@@ -52,6 +53,7 @@ export interface FolderInput {
 
 export function createFolder(input: FolderInput): Promise<FolderRecord> {
   return mutate(async (folders) => {
+    assertDemoRoom("folders", folders.length + 1);
     if (input.parentId && !folders.some((f) => f.id === input.parentId)) {
       throw new CodedError("folders.notFound", 404);
     }

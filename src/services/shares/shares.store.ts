@@ -2,6 +2,7 @@ import "server-only";
 import { randomBytes, randomUUID } from "node:crypto";
 import { CodedError } from "@/lib/apiError";
 import { dataPath } from "@/lib/data-dir";
+import { assertDemoRoom } from "@/lib/demo";
 import { readJson, serialised, writeJson } from "@/lib/json-store";
 import { timingSafeEqualString } from "@/lib/timing-safe-equal";
 import { SHARE_MAX_DAYS } from "./schema";
@@ -94,6 +95,7 @@ export async function createShare(input: CreateShareInput, now: Date = new Date(
     revokedAt: null,
   };
   return mutate((shares) => {
+    assertDemoRoom("shares", shares.length + 1);
     shares.push(share);
     return toShareView(share, now);
   });

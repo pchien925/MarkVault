@@ -20,6 +20,14 @@ const schema = z.object({
   DATA_DIR: z.string().optional(),
   /** Upload size cap for a single markdown file or image, in megabytes. */
   MAX_UPLOAD_MB: z.coerce.number().positive().default(10),
+  /**
+   * Public demo: anyone may enter the admin, and DATA_DIR is WIPED and
+   * re-seeded on every start (`services/demo/seed.ts`). Never on a real site.
+   */
+  DEMO_MODE: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((v) => v === "true"),
 });
 
 export type Env = z.infer<typeof schema>;

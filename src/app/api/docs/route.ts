@@ -71,7 +71,12 @@ export async function POST(req: Request) {
       } else if (file.size > env.MAX_UPLOAD_MB * 1024 * 1024) {
         errors.push({ name: file.name, message: apiErrorMessage("docs.tooLarge", { name: file.name, maxMb: env.MAX_UPLOAD_MB }) });
       } else {
-        created.push(await createDoc({ content: await file.text(), filename: file.name, folderId, tags }));
+        try {
+          created.push(await createDoc({ content: await file.text(), filename: file.name, folderId, tags }));
+        } catch (error) {
+          if (!(error instanceof CodedError)) throw error;
+          errors.push({ name: file.name, message: error.message });
+        }
       }
     }
     return NextResponse.json({ data: { created, errors } }, { status: created.length ? 201 : 400 });
