@@ -39,6 +39,9 @@ if [[ -d public ]]; then
   cp -R public/. "$PKG/public/"
 fi
 
+# Sample docs, read at startup when DEMO_MODE=true (src/services/demo/seed.ts).
+cp -R demo "$PKG/demo"
+
 # Never ship local secrets or local data: production uses shared/.env and shared/data.
 rm -rf "$PKG"/.env* "$PKG/.data"
 
