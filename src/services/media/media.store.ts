@@ -4,6 +4,7 @@ import { promises as fs } from "node:fs";
 import { env } from "@/config/env";
 import { CodedError } from "@/lib/apiError";
 import { dataPath } from "@/lib/data-dir";
+import { assertDemoRoom } from "@/lib/demo";
 import { readJson, serialised, writeFileAtomic, writeJson } from "@/lib/json-store";
 import { sanitizeSvg } from "@/lib/svg-sanitize";
 
@@ -41,10 +42,10 @@ export async function getMedia(name: string): Promise<MediaRecord | null> {
   return (await listMedia()).find((m) => m.name === name) ?? null;
 }
 
-function mutate<T>(task: (media: MediaRecord[]) => T): Promise<T> {
+function mutate<T>(task: (media: MediaRecord[]) => T | Promise<T>): Promise<T> {
   return serialised(mediaIndex(), async () => {
     const media = await listMedia();
-    const result = task(media);
+    const result = await task(media);
     await writeJson(mediaIndex(), media);
     return result;
   });
@@ -56,19 +57,26 @@ export async function saveMedia(file: File, folderId: string | null): Promise<Me
   if (file.size > env.MAX_UPLOAD_MB * 1024 * 1024) {
     throw new CodedError("media.tooLarge", 413, { name: file.name, maxMb: env.MAX_UPLOAD_MB });
   }
+  // Cleaning an SVG builds a DOM: a 500 KB file already exhausts the demo's heap.
+  if (ext === "svg" && env.DEMO_MODE) throw new CodedError("demo.noSvg", 400);
   // An SVG can carry script; strip it before it ever reaches disk.
   const bytes =
     ext === "svg" ? Buffer.from(sanitizeSvg(await file.text()), "utf8") : Buffer.from(await file.arrayBuffer());
   const record: MediaRecord = {
     name: `${randomUUID()}.${ext}`,
-    originalName: file.name,
+    originalName: file.name.slice(0, 200),
     folderId,
     size: bytes.length,
     createdAt: new Date().toISOString(),
   };
-  await writeFileAtomic(mediaFile(record.name), bytes);
-  await mutate((media) => media.push(record));
-  return record;
+  // Checked in the queue, so uploads running at once cannot pass the demo's limits together.
+  return mutate(async (media) => {
+    assertDemoRoom("media", media.length + 1);
+    assertDemoRoom("mediaBytes", media.reduce((sum, m) => sum + m.size, 0) + bytes.length);
+    await writeFileAtomic(mediaFile(record.name), bytes);
+    media.push(record);
+    return record;
+  });
 }
 
 /** Every `/api/media/<name>` a markdown body points at. */

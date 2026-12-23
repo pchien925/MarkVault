@@ -6,6 +6,7 @@ import remarkGfm from "remark-gfm";
 import { Info, Lightbulb, MessageSquareWarning, OctagonAlert, TriangleAlert, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { CodeBlock } from "./CodeBlock";
+import { limitNesting, remarkLimits } from "./limits";
 import { remarkCallouts, type CalloutType } from "./remark-callouts";
 
 /**
@@ -80,7 +81,7 @@ export function MarkdownView({ content, className, mediaBase }: { content: strin
   return (
     <div className={cn("markdown-body prose prose-base max-w-none sm:prose-lg dark:prose-invert", className)}>
       <ReactMarkdown
-        remarkPlugins={[remarkGfm, remarkCallouts]}
+        remarkPlugins={[remarkGfm, remarkLimits, remarkCallouts]}
         rehypePlugins={[
           rehypeSlug,
           [
@@ -96,7 +97,7 @@ export function MarkdownView({ content, className, mediaBase }: { content: strin
         components={components}
         urlTransform={urlTransform}
       >
-        {content}
+        {limitNesting(content)}
       </ReactMarkdown>
     </div>
   );

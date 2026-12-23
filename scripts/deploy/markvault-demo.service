@@ -1,0 +1,24 @@
+# systemd unit for the public demo (docs/deploy.md). Every start wipes and
+# re-seeds its data, so the nightly reset is just a restart from cron.
+[Unit]
+Description=MarkVault demo
+After=network.target
+
+[Service]
+Type=simple
+User=deploy
+Group=deploy
+WorkingDirectory=/var/www/markvault-demo/current
+ExecStart=/usr/bin/node --max-old-space-size=128 --env-file=/var/www/markvault-demo/shared/.env server.js
+Environment=NODE_ENV=production
+Environment=HOSTNAME=127.0.0.1
+Restart=always
+RestartSec=3
+# Smaller than the real app: under memory pressure the demo should suffer first.
+MemoryHigh=160M
+MemoryMax=250M
+OOMScoreAdjust=500
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

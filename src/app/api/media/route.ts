@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { CodedError, errorResponse } from "@/lib/apiError";
 import { folderIdParam } from "@/lib/validation";
-import { saveMedia } from "@/services/media/media.store";
+import { getFolder } from "@/services/folders/folders.store";
+import { uploadMedia } from "@/services/media/upload";
 
 /**
  * Admin only: stores one image (`file`) under the folder of the doc being
@@ -15,7 +16,9 @@ export async function POST(req: Request) {
     const form = await req.formData();
     const file = form.get("file");
     if (!(file instanceof File)) throw new CodedError("media.noFile", 400);
-    const media = await saveMedia(file, folderIdParam(form.get("folderId")));
+    const folderId = folderIdParam(form.get("folderId"));
+    if (folderId && !(await getFolder(folderId))) throw new CodedError("folders.notFound", 404);
+    const media = await uploadMedia(file, folderId);
     return NextResponse.json(
       { data: { name: media.name, url: `/api/media/${media.name}`, alt: file.name.replace(/\.[^.]+$/, "") } },
       { status: 201 },

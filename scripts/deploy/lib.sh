@@ -1,19 +1,22 @@
 # shellcheck shell=bash
-# Shared helpers for deploy.sh / rollback.sh. Sourced, not run.
+# Shared helpers for deploy.sh / rollback.sh / setup-server.sh. Sourced, not run.
+#   ./scripts/deploy/deploy.sh                       reads deploy.env (the real site)
+#   DEPLOY_TARGET=demo ./scripts/deploy/deploy.sh    reads deploy.demo.env (the public demo)
 
-DEPLOY_ENV="$ROOT/scripts/deploy/deploy.env"
+DEPLOY_ENV_NAME="deploy${DEPLOY_TARGET:+.$DEPLOY_TARGET}.env"
+DEPLOY_ENV="$ROOT/scripts/deploy/$DEPLOY_ENV_NAME"
 if [[ ! -f "$DEPLOY_ENV" ]]; then
-  echo "ERROR: $DEPLOY_ENV not found. Copy deploy.env.example to deploy.env and fill it in." >&2
+  echo "ERROR: $DEPLOY_ENV not found. Copy $DEPLOY_ENV_NAME.example to $DEPLOY_ENV_NAME and fill it in." >&2
   exit 1
 fi
 # Strip CRLF in case the file was saved by a Windows editor.
-# shellcheck source=/dev/null # deploy.env is local config, not in the repo.
+# shellcheck source=/dev/null # $DEPLOY_ENV_NAME is local config, not in the repo.
 source <(sed 's/\r$//' "$DEPLOY_ENV")
 
-: "${VPS_HOST:?VPS_HOST is not set in deploy.env}"
+: "${VPS_HOST:?VPS_HOST is not set in $DEPLOY_ENV_NAME}"
 VPS_USER="${VPS_USER:-deploy}"
 VPS_PORT="${VPS_PORT:-22}"
-: "${APP_DIR:?APP_DIR is not set in deploy.env}"
+: "${APP_DIR:?APP_DIR is not set in $DEPLOY_ENV_NAME}"
 APP_DIR="${APP_DIR%/}"
 # The systemd service name is the app folder name (/var/www/<app> -> <app>.service).
 # shellcheck disable=SC2034 # used by the scripts that source this file.

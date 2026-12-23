@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { DemoBanner } from "@/components/demo/DemoBanner";
 import { Header } from "@/components/layout/Header";
 import { SidebarNav, type SidebarData } from "@/components/layout/SidebarNav";
 import { loadLibrary } from "@/services/library";
@@ -15,6 +16,7 @@ export default async function ReaderLayout({ children }: { children: React.React
 
   return (
     <div className="min-h-dvh">
+      <DemoBanner isAdmin={ctx.isAdmin} />
       <Header sidebar={sidebar} isAdmin={ctx.isAdmin} />
       <div className="mx-auto flex max-w-[90rem]">
         <aside className="sticky top-14 hidden print:hidden h-[calc(100dvh-3.5rem)] w-64 shrink-0 overflow-y-auto border-r lg:block">

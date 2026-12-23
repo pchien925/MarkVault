@@ -33,13 +33,18 @@ Internet ──443──► Nginx ─┬─ markvault.pchiendev.id.vn ──► 
 | Script | Chạy ở | Khi nào |
 |---|---|---|
 | `scripts/deploy/deploy.env.example` → `deploy.env` | máy local | cấu hình 1 lần (gitignore) |
-| `scripts/deploy/setup-server.sh` | máy local | setup 1 lần, và mỗi khi sửa `markvault.service` |
+| `scripts/deploy/deploy.demo.env.example` → `deploy.demo.env` | máy local | như trên, cho bản demo (gitignore) |
+| `scripts/deploy/setup-server.sh` | máy local | setup 1 lần, và mỗi khi sửa `markvault.service` (demo: `markvault-demo.service`) |
 | `scripts/ops/setup-app-service.sh` | VPS (sudo) | `setup-server.sh` tự upload và chạy, không gọi tay |
 | `scripts/deploy/markvault.service` | | unit systemd mẫu (nguồn duy nhất, không nằm trong gói deploy) |
+| `scripts/deploy/markvault-demo.service` | | unit systemd của bản demo |
 | `scripts/deploy/deploy.sh` | máy local | mỗi lần có thay đổi |
 | `scripts/deploy/build.sh` | máy local | `deploy.sh` gọi; chạy riêng khi chỉ muốn build |
 | `scripts/deploy/rollback.sh` | máy local | quay về bản trước |
-| `scripts/deploy/lib.sh` | | hàm chung, các script trên `source` |
+| `scripts/deploy/lib.sh` | | hàm chung, `deploy.sh`, `rollback.sh`, `setup-server.sh` `source`; chọn file cấu hình |
+
+`deploy.sh`, `rollback.sh`, `setup-server.sh` mặc định đọc `deploy.env` (bản chính). Thêm `DEPLOY_TARGET=demo` đứng trước thì đọc
+`deploy.demo.env` ([Bản demo](#bản-demo)).
 
 `setup-server.sh` và `scripts/ops/setup-app-service.sh` giống hệt bản trong repo LaTeX Studio: sửa ở một repo thì chép sang repo kia.
 
@@ -281,7 +286,7 @@ curl -sk https://<VPS_IP> -o /dev/null -w '%{http_code}\n'                   # 0
 4. Chờ app trả lời ở `127.0.0.1:3001`; không lên thì in 40 dòng log cuối và báo lỗi. Rồi gọi `HEALTH_URL`.
 5. Giữ `KEEP_RELEASES` bản gần nhất, xoá bản cũ hơn.
 
-Dữ liệu (`shared/data`) không bị đụng tới khi deploy hay rollback.
+Dữ liệu (`shared/data`) của bản chính không bị đụng tới khi deploy hay rollback (bản demo thì reset mỗi lần).
 
 **Rollback** về bản trước: `./scripts/deploy/rollback.sh`.
 
@@ -294,6 +299,162 @@ Dữ liệu (`shared/data`) không bị đụng tới khi deploy hay rollback.
 | `PORT` | Sửa `.env`, `proxy_pass` trong nginx site, `/var/www/PORTS.md`; `sudo systemctl reload nginx` và restart app |
 
 Build trên Windows chạy được trên Linux vì app không dùng `next/image` (binary `sharp` trong gói là bản Windows nhưng không được load).
+
+---
+
+## Bản demo
+
+`markvault-demo.pchiendev.id.vn` là service thứ hai trên cùng VPS, chạy **cùng gói build** với bản chính nhưng có thư mục,
+cổng, `.env` và mật khẩu riêng. `DEMO_MODE=true` cho mọi người vào admin không cần mật khẩu và giới hạn dung lượng.
+
+| | Giá trị |
+|---|---|
+| Thư mục / service | `/var/www/markvault-demo`, `markvault-demo.service` |
+| Cổng / domain | `3003` / `markvault-demo.pchiendev.id.vn` |
+| Cấu hình deploy | `scripts/deploy/deploy.demo.env`, chọn bằng `DEPLOY_TARGET=demo` |
+
+**Cần nhớ:**
+- **Mỗi lần khởi động là một lần reset**: deploy, rollback, `setup-server.sh`, crash, reboot và cron 4:00 đều xoá sạch `DATA_DIR`
+  rồi tạo lại bài mẫu.
+- `DATA_DIR` phải là thư mục riêng của demo, **không bao giờ** là `/var/www/markvault/shared/data`. Không chép dữ liệu hay mật khẩu từ bản chính.
+- Gặp thư mục có dữ liệu mà demo không tạo ra, app từ chối xoá: tiến trình thoát, systemd thử lại mỗi 3 giây, trang trả **502**, log có dòng `DEMO_MODE refuses to wipe ...`,
+  `deploy.sh` báo lỗi. Sửa `DATA_DIR`, đừng tự tạo file đánh dấu cho qua.
+- File `.markvault-demo` trong thư mục dữ liệu nghĩa là "được phép xoá". Đừng dùng lại thư mục đó cho tài liệu thật.
+- Quên `DEPLOY_TARGET=demo` thì lệnh chạy vào **bản chính**.
+
+### Deploy hằng ngày
+```bash
+# Máy local
+./scripts/deploy/deploy.sh --check                          # bản chính
+DEPLOY_TARGET=demo ./scripts/deploy/deploy.sh --skip-build  # demo, dùng lại gói vừa build
+```
+Rollback demo: `DEPLOY_TARGET=demo ./scripts/deploy/rollback.sh`.
+
+### Setup lần đầu
+Lệnh "VPS" chạy bằng `<admin>`; lệnh "máy local" chạy trong Git Bash ở thư mục repo. VPS đang chạy tài liệu thật: làm từng bước.
+
+**1. Kiểm tra RAM (điểm dừng)** (VPS)
+```bash
+free -h
+systemctl status markvault latex-studio --no-pager | grep -E 'service|Memory'
+```
+Demo dùng khoảng 170 MB khi đo trên Windows; Linux có thể khác. Nếu `available` dưới 200 MB lúc máy rảnh thì **dừng lại**:
+nâng VPS lên 2 GB hoặc đặt demo ở máy khác.
+
+**2. Sao lưu bản chính** (máy local)
+```bash
+ssh deploy@<VPS_HOST> "tar -czf - -C /var/www/markvault/shared data" > "markvault-data-$(date +%Y%m%d).tar.gz"
+tar -tzf "markvault-data-$(date +%Y%m%d).tar.gz" | head
+```
+
+**3. DNS.** Bản ghi **A** `markvault-demo.pchiendev.id.vn` → IP VPS. Kiểm tra: `nslookup markvault-demo.pchiendev.id.vn`.
+
+**4. Cổng và `.env`** (VPS)
+```bash
+cat /var/www/PORTS.md; sudo ss -Hltn 'sport = :3003'     # phải trống; bận thì chọn cổng khác và sửa cả nginx
+sudo mkdir -p /var/www/markvault-demo/{releases,shared/data}
+echo '| markvault-demo | 3003 | markvault-demo.pchiendev.id.vn |' | sudo tee -a /var/www/PORTS.md
+sudo tee /var/www/markvault-demo/shared/.env > /dev/null <<EOF
+PORT=3003
+SITE_URL=https://markvault-demo.pchiendev.id.vn
+ADMIN_PASSWORD=$(openssl rand -base64 24)
+DATA_DIR=/var/www/markvault-demo/shared/data
+MAX_UPLOAD_MB=2
+DEMO_MODE=true
+EOF
+```
+
+**5. Service** (máy local)
+```bash
+cp scripts/deploy/deploy.demo.env.example scripts/deploy/deploy.demo.env   # rồi điền VPS_HOST, ADMIN_USER
+DEPLOY_TARGET=demo ./scripts/deploy/setup-server.sh
+```
+Script kết thúc bằng `Done. No release yet: the first ./scripts/deploy/deploy.sh starts markvault-demo`: với demo, lệnh đó phải có
+`DEPLOY_TARGET=demo` đứng trước (bước 7).
+
+**6. Chứng chỉ và Nginx** (VPS)
+```bash
+sudo tee /etc/nginx/sites-available/markvault-demo > /dev/null <<'EOF'
+server {
+    listen 80; listen [::]:80;
+    server_name markvault-demo.pchiendev.id.vn;
+    location /.well-known/acme-challenge/ { root /var/www/letsencrypt; }
+    location / { return 301 https://$host$request_uri; }
+}
+EOF
+sudo ln -sf /etc/nginx/sites-available/markvault-demo /etc/nginx/sites-enabled/markvault-demo
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot certonly --webroot -w /var/www/letsencrypt -d markvault-demo.pchiendev.id.vn --deploy-hook "systemctl reload nginx"
+
+sudo tee -a /etc/nginx/sites-available/markvault-demo > /dev/null <<'EOF'
+
+server {
+    listen 443 ssl http2; listen [::]:443 ssl http2;
+    server_name markvault-demo.pchiendev.id.vn;
+
+    ssl_certificate     /etc/letsencrypt/live/markvault-demo.pchiendev.id.vn/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/markvault-demo.pchiendev.id.vn/privkey.pem;
+    include snippets/ssl-params.conf;
+
+    client_max_body_size 3m;
+
+    location ~ ^/api/(auth/(login|demo)|folders/[^/]+/unlock)$ {
+        limit_req zone=auth burst=5 nodelay;
+        proxy_pass http://127.0.0.1:3003;
+        include snippets/proxy-app.conf;
+    }
+
+    location / {
+        proxy_pass http://127.0.0.1:3003;
+        include snippets/proxy-app.conf;
+    }
+}
+EOF
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+**7. Deploy** (máy local)
+```bash
+./scripts/deploy/build.sh --check
+DEPLOY_TARGET=demo ./scripts/deploy/deploy.sh --skip-build
+```
+Kết quả đúng: `App is up.` và `HTTP 200`. Bản chính chưa đổi gì ở bước này.
+
+**8. Reset lúc 4:00 giờ Việt Nam** (VPS)
+```bash
+timedatectl | grep 'Time zone'
+```
+Cron chạy theo múi giờ của VPS. `Asia/Ho_Chi_Minh` thì dùng lệnh dưới; UTC thì thay `0 4` bằng `0 21`.
+```bash
+echo '0 4 * * * root /usr/bin/systemctl restart markvault-demo' | sudo tee /etc/cron.d/markvault-demo
+```
+
+**9. Nghiệm thu** (máy local)
+```bash
+D=https://markvault-demo.pchiendev.id.vn; M=https://markvault.pchiendev.id.vn
+curl -s $D/robots.txt                                             # Disallow: /
+curl -s -o /dev/null -w '%{http_code}\n' -X POST $D/api/auth/demo   # 200
+curl -s -o /dev/null -w '%{http_code}\n' -X POST $M/api/auth/demo   # 404
+ssh deploy@<VPS_HOST> 'sudo -n systemctl restart markvault-demo; sleep 5; journalctl -u markvault-demo -n 5 --no-pager; systemctl status markvault markvault-demo --no-pager | grep -E "service|Memory"'
+```
+Log phải có `[demo] sample data restored`. Mở bản chính và xác nhận tài liệu thật còn nguyên. Đi hết 5 bước trong bài
+"Bắt đầu từ đây" bằng điện thoại.
+
+**10. Sáng hôm sau**, xem cron đã chạy chưa (VPS): `journalctl -u markvault-demo --since 03:55 --until 04:05`.
+Giờ ở đây cũng theo múi giờ của VPS; VPS dùng UTC thì xem bằng `--since "12 hours ago"`.
+
+### Gỡ demo
+Bản chính không bị ảnh hưởng.
+```bash
+# VPS
+sudo systemctl disable --now markvault-demo
+sudo rm /etc/cron.d/markvault-demo /etc/systemd/system/markvault-demo.service /etc/sudoers.d/app-markvault-demo
+sudo systemctl daemon-reload
+sudo rm /etc/nginx/sites-enabled/markvault-demo /etc/nginx/sites-available/markvault-demo
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot delete --cert-name markvault-demo.pchiendev.id.vn
+```
+Rồi xoá dòng `markvault-demo` trong `/var/www/PORTS.md`, bản ghi DNS, và thư mục `/var/www/markvault-demo`.
 
 ---
 
@@ -333,6 +494,8 @@ Khôi phục: scp file lên, `sudo systemctl stop markvault`, `sudo -u deploy ta
 | `deploy.sh`: `markvault.service missing` | Chưa chạy `setup-server.sh` |
 | `deploy.sh`: `sudo: a password is required` | Thiếu/sai `/etc/sudoers.d/app-markvault`: chạy lại `setup-server.sh` |
 | `deploy.sh`: `$'\r': command not found` | `.sh` bị đổi sang CRLF: `sed -i 's/\r$//' scripts/deploy/*.sh` (repo có `.gitattributes` ép LF) |
+| `setup-server.sh`: `must contain User=deploy` dù file đúng | `.service` bị đổi sang CRLF: `sed -i 's/\r$//' scripts/deploy/*.service` |
+| Demo trả **502**, log `DEMO_MODE refuses to wipe` | `DATA_DIR` của demo trỏ vào thư mục demo không tạo ra: xem [Bản demo](#bản-demo) |
 | Log `status=203/EXEC` | Sai đường dẫn Node trong `ExecStart`: `which node` |
 | Log `status=200/CHDIR` | Chưa có `current`: deploy lần đầu bằng `deploy.sh` |
 | Đăng nhập admin xong vẫn bị đẩy về trang login | Vào bằng `http://` hoặc IP: cookie `secure` cần `https://domain` |

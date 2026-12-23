@@ -11,3 +11,6 @@ deploy-pkg/
 *.tar.gz
 scripts/deploy/*.env
 *.pem
+
+# Working notes (specs, plans), kept local
+docs/superpowers/

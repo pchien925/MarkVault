@@ -1,5 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { dataPath } from "./data-dir";
+import { env } from "@/config/env";
+import { DEMO_LIMITS } from "./demo";
 import { readJson, serialised, writeJson } from "./json-store";
 
 export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
@@ -56,6 +58,8 @@ export function saveSession(kind: SessionKind, grants: FolderGrant[] = [], secre
   const token = createToken();
   return mutate((sessions) => {
     sessions.push({ token, kind, createdAt: new Date().toISOString(), grants, ...(secretTag && { secretTag }) });
+    // Anyone can open demo sessions, and every request reads this file: the oldest make way.
+    if (env.DEMO_MODE) sessions.splice(0, sessions.length - DEMO_LIMITS.sessions);
     return token;
   });
 }

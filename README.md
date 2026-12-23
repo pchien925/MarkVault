@@ -17,6 +17,10 @@ Checks: `npm run check` (lint + typecheck + test). Production build: `npm run bu
 
 Deploy to a VPS with systemd + Nginx (build on Windows via Git Bash): see [docs/deploy.md](docs/deploy.md). In short: fill `scripts/deploy/deploy.env` from `deploy.env.example`, set up once with `scripts/deploy/setup-server.sh`, then run `scripts/deploy/deploy.sh` after each change.
 
+## Public demo
+
+`DEMO_MODE=true` opens the admin to everyone, caps storage, and **wipes `DATA_DIR` and restores the sample docs in `demo/` on every start**. It refuses to wipe a folder it did not create. Never set it on a site with real documents. Setup: [docs/deploy.md](docs/deploy.md).
+
 ## Folder access
 
 Each folder is one of:

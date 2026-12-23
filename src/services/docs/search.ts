@@ -40,15 +40,22 @@ function makeSnippet(content: string, query: string): SearchHit["snippet"] {
 /**
  * Accent- and case-insensitive search over title, tags and body. Every word
  * of the query has to appear somewhere; title hits rank above body hits.
- * Plain in-memory scanning is plenty for a personal collection.
+ * Plain in-memory scanning is plenty for a personal collection; `read` is
+ * called for one doc at a time, so the bodies are never all in memory at once.
  */
-export function searchDocs(entries: { doc: DocRecord; content: string }[], rawQuery: string, limit = 30): SearchHit[] {
+export async function searchDocs(
+  docs: DocRecord[],
+  rawQuery: string,
+  read: (id: string) => Promise<string>,
+  limit = 30,
+): Promise<SearchHit[]> {
   const query = foldDiacritics(rawQuery).toLowerCase().trim().replace(/\s+/g, " ");
   if (!query) return [];
   const words = query.split(" ");
 
   const scored: { hit: SearchHit; score: number }[] = [];
-  for (const { doc, content } of entries) {
+  for (const doc of docs) {
+    const content = await read(doc.id);
     const title = foldDiacritics(doc.title).toLowerCase();
     const tags = doc.tags.join(" ");
     const body = foldDiacritics(content).toLowerCase();

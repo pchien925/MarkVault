@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { env } from "@/config/env";
 import { dataPath } from "@/lib/data-dir";
 import { readJson, serialised, writeJson } from "@/lib/json-store";
 import { listDocs, mediaUsedBy } from "../docs/docs.store";
@@ -29,7 +30,9 @@ const seoFile = () => dataPath("seo.json");
 
 /** Saved values over the defaults, so a field added later still has one. */
 async function readSeoSettings(): Promise<SeoSettings> {
-  return { ...SEO_DEFAULTS, ...(await readJson<Partial<SeoSettings>>(seoFile(), {})) };
+  const settings = { ...SEO_DEFAULTS, ...(await readJson<Partial<SeoSettings>>(seoFile(), {})) };
+  // Strangers write the demo's content: keep it out of search engines.
+  return env.DEMO_MODE ? { ...settings, allowIndexing: false } : settings;
 }
 
 /** Once per request: the root layout, metadata and robots/sitemap share it. */
